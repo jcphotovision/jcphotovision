@@ -1,0 +1,116 @@
+# 部署 Demo 版到 Vercel（免費方案）
+
+目標：先給攝影師看一個「真的能用」的 Demo——資料庫、Email、預約流程都是真的，只有付款用**模擬結帳**（不會扣款）。全部用免費方案：
+
+| 服務 | 用途 | 免費方案 |
+| --- | --- | --- |
+| Vercel Hobby | 網站與後端程式 | 個人／非商業用途免費 |
+| Neon（Vercel Marketplace） | PostgreSQL 資料庫 | 0.5 GB 儲存、每月 100 CU-hours |
+| Resend（Vercel Marketplace） | 寄送 Email | 每月約 3,000 封、每天 100 封 |
+| 金流 | 模擬結帳（`PAYMENT_PROVIDER=mock`） | 不需要 Stripe |
+
+> 程式已經準備好：每次部署會自動「建立／更新資料表 → 資料庫是空的才寫入 Demo 資料 → 建置網站」（`vercel.json` → `npm run vercel-build`）。重新部署**不會**清掉已經送出的預約。
+
+---
+
+## 步驟 1：建立 Vercel 專案
+
+1. 到 <https://vercel.com/signup> 用 **GitHub** 登入（選 Hobby 方案）。
+2. **Add New… → Project**，選 GitHub 上的 `jimmg35/jasmine`，按 **Import**。
+3. Framework 會自動偵測為 Next.js；Build Command 不用改（`vercel.json` 已指定）。
+4. 展開 **Environment Variables**，先加入下面三個（其他之後再加）：
+
+   | Name | Value |
+   | --- | --- |
+   | `ADMIN_EMAIL` | 後台登入用的 Email（例如你自己的信箱） |
+   | `ADMIN_PASSWORD` | 後台密碼——**自己設一組新的強密碼**，不要用本機 `.env` 那組 |
+   | `PAYMENT_PROVIDER` | `mock` |
+
+5. 按 **Deploy**。第一次部署會**失敗**（因為還沒有資料庫）——這是正常的，繼續步驟 2。
+
+## 步驟 2：加入 Neon 資料庫
+
+1. 進入專案 → 上方 **Storage** → **Create Database** → 選 **Neon** → **Continue**。
+2. Plan 選 **Free**；Region 選 **US East (N. Virginia)**（和 Vercel 免費方案預設的 Functions 地區 Washington, D.C. 相同，連線最快）。
+3. 建立後按 **Connect Project**，勾選 **Production、Preview、Development** 全部環境；**Custom Prefix 留空**（程式讀的是 `DATABASE_URL` 與 `DATABASE_URL_UNPOOLED`）。
+4. 到 **Settings → Environment Variables** 確認多了 `DATABASE_URL`、`DATABASE_URL_UNPOOLED`。
+
+## 步驟 3：加入 Resend（Email）
+
+1. 專案 → **Integrations**（或 <https://vercel.com/marketplace/resend>）→ **Resend** → **Install**，選 Free 方案並連到這個專案。
+2. 完成後確認 Environment Variables 多了 `RESEND_API_KEY`。
+   - 如果沒有自動帶入：到 <https://resend.com/api-keys> 建一把 API Key，手動加到 Vercel 的 `RESEND_API_KEY`。
+3. **重要——沒有自己的網域時的限制**：Resend 只允許從 `onboarding@resend.dev` 寄信，而且**只能寄給你的 Resend 帳號 Email**。所以 Demo 期間：
+   - 測試預約／詢問時，「客戶 Email」請填**你的 Resend 帳號 Email**，才收得到確認信與收據。
+   - 寄給其他地址的信會在後台 **Emails** 顯示 *Failed*，並附上 Resend 的錯誤說明——網站其他功能不受影響。
+   - 想讓攝影師用自己的信箱測試：在 Resend 驗證一個你擁有的網域（見文末「之後」），再設定 `EMAIL_FROM`。
+4. `EMAIL_FROM` 目前**不用設**（預設就是 `Jasmine Gallery <onboarding@resend.dev>`）。
+
+## 步驟 4：重新部署
+
+1. 專案 → **Deployments** → 最新一筆右側 **⋯ → Redeploy**。
+2. 在 Build Logs 會看到：
+   - `All migrations have been successfully applied.`（建立資料表）
+   - `Seeded demo data.`（寫入 Demo 方案、作品集、範例預約）
+3. 部署完成後打開 `https://<專案名稱>.vercel.app`。
+
+## 步驟 5：部署後設定（後台）
+
+1. 前往 `https://<專案名稱>.vercel.app/admin`，用步驟 1 的 `ADMIN_EMAIL` / `ADMIN_PASSWORD` 登入。
+2. **Settings → Studio → Email** 改成**你的 Resend 帳號 Email**——「有新預約／新詢問」的通知會寄到這裡（Demo 資料裡的 `hello@jasminegallery.com` 目前收不到信）。
+3. 依需要調整營業時間、方案價格等（都會即時生效）。
+
+## 步驟 6：完整測一次
+
+1. 前台 **Book a session** → 選方案、日期時間 → 填資料（Email 用你的 Resend 帳號 Email）→ 簽名 → **Pay deposit**。
+2. 看到 *Demo mode · simulated payment* 頁面 → **Simulate successful payment** → 出現 *You're booked*。
+3. 信箱應收到：預約確認信（含收據與 `.ics` 行事曆檔）＋給工作室的新預約通知。
+4. 後台 **Bookings** 看得到這筆預約（狀態 Confirmed、已付訂金）；**Emails** 看得到每封信的寄送狀態。
+5. 前台 **Contact** 送一則訊息 → 收到自動回覆信，後台 **Inquiries** 看得到。
+
+---
+
+## 給攝影師看之前
+
+- 把網址 `https://<專案名稱>.vercel.app` 給攝影師即可；後台帳密只給需要的人。
+- 範例預約、客戶、詢問是 Demo 假資料（Email 都是 `@example.com`，系統不會寄信給它們）。
+- 照片是 Unsplash 示意圖，正式上線前從後台換成攝影師的作品。
+
+## 已知限制（Demo 期間）
+
+| 項目 | 說明 |
+| --- | --- |
+| Vercel Hobby | 僅限非商業用途：給攝影師看 Demo 可以；**正式接客收錢前**要升級 Pro（約 $20/月） |
+| Neon 冷啟動 | 免費資料庫閒置約 5 分鐘會休眠，之後第一次開頁面會慢 1–2 秒 |
+| Email 收件人 | 沒驗證網域前，只能寄到你的 Resend 帳號 Email（見步驟 3） |
+| 付款 | 模擬結帳，不會扣款；正式版改用 Stripe |
+| 防濫用 | 已內建：後台登入錯 5 次鎖 15 分鐘、聯絡表單每 IP 每小時 5 則、預約每 IP 每小時 10 次 |
+
+## 常見問題
+
+- **Build 失敗：`Environment variable not found: DATABASE_URL`** → 步驟 2 還沒完成，或 Neon 沒連到 Production 環境。
+- **Build 失敗：`Set ADMIN_PASSWORD…`** → 步驟 1 的 `ADMIN_PASSWORD` 沒設（只有第一次寫入 Demo 資料時需要）。
+- **想清空資料重來** → Vercel → Storage → 你的 Neon 資料庫 → **Open in Neon** → Branches → 把 `main` 分支 **Reset** 或刪掉重建，然後 Redeploy（會重新寫入 Demo 資料）。這會刪除所有預約，請確定再做。
+- **改了 `ADMIN_PASSWORD` 但登不進去** → 密碼只在第一次寫入 Demo 資料時使用；之後改環境變數不會改到已存在的帳號。
+
+---
+
+## 之後：從 Demo 到正式上線
+
+1. 買網域（例如 `jasminegallery.com`，可直接在 Vercel 買）→ Project → Settings → Domains 加入。
+2. Resend → Domains 驗證網域（DNS 在 Vercel 的話可一鍵設定），設定 `EMAIL_FROM="Jasmine Gallery <hello@jasminegallery.com>"`。
+3. 升級 Vercel Pro；Neon 視用量升級。
+4. 串 Stripe：設定 `PAYMENT_PROVIDER=stripe`、`STRIPE_SECRET_KEY`、`STRIPE_WEBHOOK_SECRET`，Webhook 指向 `https://<網域>/api/webhooks/stripe`（先用測試金鑰）。
+5. 從後台換上真實作品與方案，刪除 Demo 預約資料。
+
+## 本機開發（改用 PostgreSQL 之後）
+
+```bash
+npx prisma dev --name jasmine   # 啟動本機 Postgres，會印出一個 postgres:// 網址
+# 把網址填進 .env 的 DATABASE_URL 與 DATABASE_URL_UNPOOLED（範例見 .env.example）
+npm run db:migrate              # 建立資料表
+npm run db:seed                 # 寫入 Demo 資料（資料庫有資料時自動跳過）
+npm run dev
+```
+
+修改 `prisma/schema.prisma` 後用 `npm run db:migrate:new` 產生新的 migration 並 commit；部署時會自動套用。

@@ -1,4 +1,4 @@
-/* Demo data for local development. Run with `npm run db:reset`.
+/* Demo data. Runs automatically on Vercel builds (only when the database is empty) and locally via `npm run db:seed`.
  * Imagery is Unsplash demo photography — replace with real work before launch.
  * Testimonials, clients and bookings below are placeholder content for development only. */
 import { PrismaClient, type Prisma } from "@prisma/client";
@@ -6,6 +6,7 @@ import bcrypt from "bcryptjs";
 import { createHash } from "crypto";
 import { demo, demoUrl, type DemoKey } from "./demo-images";
 import { renderContract } from "../src/lib/contract";
+import { databaseUrl } from "../src/lib/database-url";
 import { generateReference } from "../src/lib/reference";
 import { addDaysToKey, formatDate, formatTime, todayKey, weekdayOfKey, zonedToUtc } from "../src/lib/time";
 
@@ -15,14 +16,16 @@ try {
   /* .env is optional */
 }
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({ datasourceUrl: databaseUrl() });
+/** Inside main() every write goes through the transaction, so a failed seed leaves nothing behind. */
+let db: Prisma.TransactionClient = prisma;
 const TZ = "America/Los_Angeles";
 const usd = (dollars: number) => dollars * 100;
 const img = (key: DemoKey) => demoUrl(key, 2400);
 
-async function main() {
+async function main(adminEmail: string, passwordHash: string) {
   // ─── Settings & admin ────────────────────────────────────────────────
-  await prisma.businessSettings.create({
+  await db.businessSettings.create({
     data: {
       id: 1,
       businessName: "Jasmine Gallery",
@@ -45,11 +48,8 @@ async function main() {
     },
   });
 
-  const adminEmail = process.env.ADMIN_EMAIL ?? "studio@jasminegallery.test";
-  const adminPassword = process.env.ADMIN_PASSWORD;
-  if (!adminPassword) throw new Error("Set ADMIN_PASSWORD in .env before seeding");
-  await prisma.user.create({
-    data: { email: adminEmail, name: "Jasmine", role: "ADMIN", passwordHash: await bcrypt.hash(adminPassword, 12) },
+  await db.user.create({
+    data: { email: adminEmail, name: "Jasmine", role: "ADMIN", passwordHash },
   });
 
   // ─── Availability ────────────────────────────────────────────────────
@@ -62,10 +62,10 @@ async function main() {
     [6, "08:00", "18:00"],
     [0, "08:00", "18:00"],
   ];
-  await prisma.availabilityRule.createMany({
+  await db.availabilityRule.createMany({
     data: hours.map(([weekday, startTime, endTime]) => ({ weekday, startTime, endTime })),
   });
-  await prisma.blockedDate.createMany({
+  await db.blockedDate.createMany({
     data: [
       { date: "2026-12-24", reason: "Christmas Eve" },
       { date: "2026-12-25", reason: "Christmas Day" },
@@ -75,7 +75,7 @@ async function main() {
   });
 
   // ─── Services ────────────────────────────────────────────────────────
-  const portraits = await prisma.serviceCategory.create({
+  const portraits = await db.serviceCategory.create({
     data: {
       slug: "portraits",
       name: "Portraits",
@@ -86,7 +86,7 @@ async function main() {
       sortOrder: 1,
     },
   });
-  const couples = await prisma.serviceCategory.create({
+  const couples = await db.serviceCategory.create({
     data: {
       slug: "couples",
       name: "Couples & Engagement",
@@ -96,7 +96,7 @@ async function main() {
       sortOrder: 2,
     },
   });
-  const family = await prisma.serviceCategory.create({
+  const family = await db.serviceCategory.create({
     data: {
       slug: "family-maternity",
       name: "Family & Maternity",
@@ -106,7 +106,7 @@ async function main() {
       sortOrder: 3,
     },
   });
-  const branding = await prisma.serviceCategory.create({
+  const branding = await db.serviceCategory.create({
     data: {
       slug: "personal-branding",
       name: "Personal Branding",
@@ -258,7 +258,7 @@ async function main() {
   ];
   const packages: Record<string, { id: string; name: string; price: number; durationMinutes: number; depositType: "PERCENT" | "FIXED"; depositValue: number }> = {};
   for (const data of packageData) {
-    const p = await prisma.package.create({ data });
+    const p = await db.package.create({ data });
     packages[p.slug] = p;
   }
 
@@ -274,7 +274,7 @@ async function main() {
     { name: "Heirloom Linen Album", description: "A 10×10 lay-flat linen album with 20 spreads.", price: usd(650), sortOrder: 7, packages: pick("signature-portrait", "editorial-portrait", "engagement-story", "family-session", "maternity-session") },
   ];
   for (const { packages: links, ...data } of addOns) {
-    await prisma.addOn.create({ data: { ...data, packages: { connect: links } } });
+    await db.addOn.create({ data: { ...data, packages: { connect: links } } });
   }
 
   // ─── Portfolio ───────────────────────────────────────────────────────
@@ -355,7 +355,7 @@ async function main() {
     },
   ];
   for (const [i, c] of collections.entries()) {
-    await prisma.portfolioCollection.create({
+    await db.portfolioCollection.create({
       data: {
         slug: c.slug,
         title: c.title,
@@ -380,7 +380,7 @@ async function main() {
   }
 
   // ─── Contract template ───────────────────────────────────────────────
-  const template = await prisma.contractTemplate.create({
+  const template = await db.contractTemplate.create({
     data: { name: "Portrait Session Agreement", isDefault: true, body: CONTRACT_TEMPLATE },
   });
 
@@ -418,7 +418,7 @@ async function main() {
     const endAt = new Date(startAt.getTime() + pkg.durationMinutes * 60_000);
     const total = pkg.price;
     const deposit = pkg.depositType === "FIXED" ? pkg.depositValue : Math.round((total * pkg.depositValue) / 100);
-    const client = await prisma.client.create({ data: b.client });
+    const client = await db.client.create({ data: b.client });
     const signedAt = new Date(startAt.getTime() - 30 * 86_400_000);
     const body = renderContract(CONTRACT_TEMPLATE, {
       business_name: "Jasmine Gallery",
@@ -440,7 +440,7 @@ async function main() {
     if (b.paid === "full")
       payments.push({ amount: total - deposit, type: "BALANCE", method: "BANK_TRANSFER", provider: "manual", paidAt: new Date(startAt.getTime() + 3 * 86_400_000) });
 
-    await prisma.booking.create({
+    await db.booking.create({
       data: {
         reference: generateReference(),
         clientId: client.id,
@@ -477,7 +477,7 @@ async function main() {
     });
   }
 
-  await prisma.inquiry.createMany({
+  await db.inquiry.createMany({
     data: [
       { name: "Chloe Martin", email: "chloe.martin@example.com", service: "Portraits", eventDate: "Late January", message: "Hi Jasmine! I'd love a styled portrait session for my 30th birthday. Do you have availability on a weekend in late January?" },
       { name: "Ryan Patel", email: "ryan.patel@example.com", service: "Personal Branding", message: "Looking for team headshots for 8 people at our office. Can you quote for on-location?" },
@@ -521,7 +521,27 @@ In the unlikely event that images are lost or damaged, the Photographer's liabil
 
 By signing below, the Client confirms they have read, understood and agree to these terms.`;
 
-main()
+async function run() {
+  if (await prisma.businessSettings.findUnique({ where: { id: 1 } })) {
+    console.log("Database already has data — skipping demo seed.");
+    return;
+  }
+  const adminEmail = process.env.ADMIN_EMAIL ?? "studio@jasminegallery.test";
+  const adminPassword = process.env.ADMIN_PASSWORD;
+  if (!adminPassword) throw new Error("Set ADMIN_PASSWORD (in .env locally, or in Vercel's Environment Variables) before seeding");
+  // bcrypt before the transaction so the transaction stays short
+  const passwordHash = await bcrypt.hash(adminPassword, 12);
+  await prisma.$transaction(
+    async (tx) => {
+      db = tx;
+      await main(adminEmail, passwordHash);
+    },
+    { maxWait: 20_000, timeout: 120_000 },
+  );
+  console.log("Seeded demo data.");
+}
+
+run()
   .catch((e) => {
     console.error(e);
     process.exit(1);

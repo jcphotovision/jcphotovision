@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Inter } from "next/font/google";
+import { siteOrigin } from "@/lib/utils";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
   title: { default: "Jasmine Gallery — Editorial Portrait Photography", template: "%s — Jasmine Gallery" },
   description:
     "Editorial portrait photography in Los Angeles. Portraits, couples, family & maternity and personal branding sessions — book online.",
-  metadataBase: new URL(process.env.APP_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(siteOrigin()),
   openGraph: { type: "website", siteName: "Jasmine Gallery" },
 };
 

@@ -1,14 +1,17 @@
 // Jasmine Gallery — data model
 // Money is always stored as integer minor units (cents).
-// Dev uses SQLite; for production switch `provider` to "postgresql".
+// PostgreSQL everywhere: Neon on Vercel, `npx prisma dev` (or any Postgres) locally.
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  /// Pooled connection (Neon on Vercel sets this automatically)
+  url       = env("DATABASE_URL")
+  /// Direct connection, used by migrations
+  directUrl = env("DATABASE_URL_UNPOOLED")
 }
 
 // ─── Enums ─────────────────────────────────────────────────────────────
@@ -497,4 +500,14 @@ model EmailLog {
 
   @@index([createdAt])
   @@index([bookingId])
+}
+
+// ─── Abuse protection ──────────────────────────────────────────────────
+
+/// Fixed-window counters (login attempts, contact form, bookings). Stored in the database so
+/// limits hold across serverless instances.
+model RateLimit {
+  key     String   @id
+  count   Int      @default(0)
+  resetAt DateTime
 }

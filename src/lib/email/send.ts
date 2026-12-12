@@ -24,6 +24,13 @@ export function emailDeliveryEnabled() {
   return !!process.env.RESEND_API_KEY;
 }
 
+const TEST_DOMAINS = /@(.+\.)?(example\.(com|net|org)|[^@]+\.(test|example|invalid|localhost))$/i;
+
+/** Reserved example/test domains (RFC 2606) that can never receive mail. */
+export function isTestAddress(email: string) {
+  return TEST_DOMAINS.test(email.trim());
+}
+
 function fromAddress() {
   return process.env.EMAIL_FROM || "Jasmine Gallery <onboarding@resend.dev>";
 }
@@ -67,6 +74,16 @@ export async function deliverEmail(logId: string): Promise<string> {
   const log = await prisma.emailLog.findUnique({ where: { id: logId } });
   if (!log) return "MISSING";
   if (log.status === "SENT") return "SENT";
+
+  // Demo clients use example.com-style addresses; sending to them would only bounce and
+  // hurt the sender's reputation, so they are kept for preview instead.
+  if (isTestAddress(log.to)) {
+    await prisma.emailLog.update({
+      where: { id: logId },
+      data: { status: "LOGGED", provider: "skipped", error: "Test address — not delivered (example/test domain).", attempts: { increment: 1 } },
+    });
+    return "LOGGED";
+  }
 
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {

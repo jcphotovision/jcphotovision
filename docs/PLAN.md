@@ -13,12 +13,12 @@
 | 前後端框架 | **Next.js 16（App Router）+ TypeScript** | 同一套程式碼處理前台、後台與 API；Server Components 與 Server Actions 減少 API 樣板 |
 | 樣式 | **Tailwind CSS v4** + 自訂 Design Tokens | 快速做出一致的 Apple 風格 UI，RWD 友善 |
 | 字體 | Inter（介面）+ Cormorant Garamond（標題點綴） | 前者帶來 Apple 式的俐落感，後者營造奢華雜誌感 |
-| 資料庫 | **Prisma ORM**；開發用 **SQLite**，正式環境用 **PostgreSQL**（Neon / Supabase / RDS） | 本機零安裝即可開發；上線時只需切換 provider |
+| 資料庫 | **Prisma ORM** + **PostgreSQL**：Vercel 上用 Neon，本機用 `npx prisma dev`；資料表變更用 Prisma Migrate | 開發與正式環境一致；部署時自動套用 migration |
 | 驗證 | 自建 Session 驗證（bcrypt 雜湊 + DB Session + httpOnly Cookie），角色分為 `ADMIN` / `CLIENT` | 依賴少、可控、好稽核 |
 | 金流 | **Stripe**（工作室在美國營運）。Payment Provider 抽象層：`mock`（開發用模擬結帳）、`stripe`（Stripe Checkout + Webhook） | 沒有金鑰也能把完整流程跑通；換金流不動業務邏輯 |
 | 檔案儲存 | Storage 抽象層：開發存本機，正式環境用 S3 / Cloudflare R2（第三階段） | 高解析度原圖需要私有儲存與簽章下載 |
 | Email | **Resend**（REST API）＋ Outbox：每封信先存進 `EmailLog` 再寄出；沒有 `RESEND_API_KEY` 時只存不寄，可在後台預覽 | 寄信失敗不會遺失，可在後台重寄；同一通知不會重複寄 |
-| 部署 | Vercel（App）+ Neon（Postgres）+ R2（照片），或 AWS（Amplify / ECS + RDS + S3） | 依預算與流量擇一 |
+| 部署 | **Vercel**（App）+ Neon（Postgres）+ Resend（Email），之後加 R2 / Vercel Blob（照片）。步驟見 [DEPLOY.md](DEPLOY.md) | 全部由 Vercel 託管、帳單合併 |
 
 ### 1.1 目錄結構
 
@@ -188,13 +188,15 @@ docs/PLAN.md                本文件
 
 ```bash
 npm install
-cp .env.example .env      # 設定 ADMIN_PASSWORD 等（開發用預設值即可直接執行）
-npm run db:push           # 建立 SQLite 資料庫
-npm run db:seed           # 寫入 Demo 資料（僅能對空資料庫執行一次）
+cp .env.example .env      # 設定 ADMIN_PASSWORD 等
+npx prisma dev --name jasmine   # 啟動本機 Postgres（另開一個終端機），把印出的 postgres:// 網址填進 .env
+npm run db:migrate        # 建立資料表
+npm run db:seed           # 寫入 Demo 資料（資料庫已有資料時自動跳過）
 npm run dev               # http://localhost:3000
 ```
 
-- 想清空重來：`npm run db:reset`（會**刪除全部資料**後重新寫入 Demo 資料，只能用在開發資料庫）。
+- 想清空重來：`npm run db:reset`（會**刪除全部資料**後重新寫入 Demo 資料，只能用在本機開發資料庫）。
+- 改了 `prisma/schema.prisma`：`npm run db:migrate:new` 產生 migration 並 commit，部署時自動套用。
 - 後台：`/admin`（管理員帳號密碼在 `.env` 的 `ADMIN_EMAIL` / `ADMIN_PASSWORD`）
 - 金流：`PAYMENT_PROVIDER=mock` 會走模擬結帳；改成 `stripe` 並填入 `STRIPE_SECRET_KEY`、`STRIPE_WEBHOOK_SECRET`（Stripe 測試金鑰）即可走真實 Stripe Checkout。本機測試 Webhook：`stripe listen --forward-to localhost:3000/api/webhooks/stripe`。
 
@@ -208,11 +210,13 @@ npm run dev               # http://localhost:3000
 
 | 項目 | 做法 |
 | --- | --- |
-| 網站 | Vercel Pro（商業用途不能用免費 Hobby 方案），連接 GitHub 自動部署 |
+| 網站 | Demo 期間用免費 Hobby；正式接客前升級 Vercel Pro（Hobby 限非商業用途）。連接 GitHub 自動部署 |
 | 網域 | 在 Vercel 購買或指向 `jasminegallery.com`，自動 HTTPS |
-| 資料庫 | Vercel Marketplace 安裝 **Neon Postgres**（帳單併入 Vercel）；`schema.prisma` 的 provider 改為 `postgresql` |
+| 資料庫 | Vercel Marketplace 安裝 **Neon Postgres**（帳單併入 Vercel）；部署時自動 `prisma migrate deploy`，空資料庫才寫入 Demo 資料 |
 | Email | Vercel Marketplace 安裝 **Resend**，自動帶入 `RESEND_API_KEY`；網域在 Vercel 買的話 DNS 驗證可自動完成 |
 | 金流 | Vercel Marketplace 的 **Stripe** 整合（先沙盒、再切正式）；Webhook 指向 `https://<網域>/api/webhooks/stripe` |
 | 相簿原圖（第三階段） | Cloudflare R2 或 Vercel Blob，瀏覽器直傳 / 簽章網址下載（Function 單次請求上限約 4.5MB） |
 
-上線前待辦：SQLite → Postgres 並建立 migration、登入防暴力破解改存資料庫（Serverless 多實例下記憶體計數無效）、Functions 與資料庫選同一地區（美西）。
+✅ Demo 部署準備已完成：改用 Postgres + migration、部署時自動建表與寫入 Demo 資料、登入／聯絡表單／預約的頻率限制改存資料庫、測試用 Email 網域（example.com 等）不寄出。逐步教學見 **[DEPLOY.md](DEPLOY.md)**。
+
+正式上線前：買網域並在 Resend 驗證、升級 Vercel Pro、串 Stripe、Functions 與資料庫放同一地區。

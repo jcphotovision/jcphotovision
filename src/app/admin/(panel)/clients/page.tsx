@@ -12,7 +12,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
   const { q } = await searchParams;
   const settings = await getSettings();
   const clients = await prisma.client.findMany({
-    where: q ? { OR: [{ name: { contains: q } }, { email: { contains: q.toLowerCase() } }] } : undefined,
+    where: q ? { OR: [{ name: { contains: q, mode: "insensitive" } }, { email: { contains: q, mode: "insensitive" } }] } : undefined,
     orderBy: { createdAt: "desc" },
     include: {
       bookings: { where: { status: { not: "CANCELLED" } }, select: { startAt: true }, orderBy: { startAt: "desc" } },

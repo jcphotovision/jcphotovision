@@ -8,6 +8,7 @@ import { buildContractVars, renderContract } from "@/lib/contract";
 import { prisma } from "@/lib/db";
 import { getPaymentProvider, providerByName } from "@/lib/payments";
 import { computeQuote } from "@/lib/pricing";
+import { clientIp, consumeRateLimit } from "@/lib/rate-limit";
 import { generateReference } from "@/lib/reference";
 import { getSettings } from "@/lib/settings";
 import { appUrl } from "@/lib/utils";
@@ -76,6 +77,9 @@ export async function createBooking(input: BookingInput): Promise<BookingResult>
   const parsed = bookingSchema.safeParse(input);
   if (!parsed.success) return { ok: false, code: "INVALID", error: "Some details are missing or invalid. Please review and try again." };
   const data = parsed.data;
+  if (!(await consumeRateLimit(`booking:${await clientIp()}`, 10, 60 * 60 * 1000))) {
+    return { ok: false, error: "Too many booking attempts from your connection. Please try again later or contact the studio." };
+  }
 
   const settings = await getSettings();
   const pkg = await prisma.package.findFirst({

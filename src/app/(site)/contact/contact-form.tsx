@@ -53,6 +53,11 @@ export function ContactForm({ services }: { services: string[] }) {
       </div>
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
       <div className="sm:col-span-2">
+        {state.error && (
+          <p role="alert" className="mb-4 rounded-xl bg-danger-soft px-4 py-3 text-[14px] text-danger">
+            {state.error}
+          </p>
+        )}
         <button type="submit" className="btn btn-primary btn-lg w-full sm:w-auto" disabled={pending}>
           {pending ? "Sending…" : "Send message"}
         </button>

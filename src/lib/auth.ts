@@ -59,22 +59,3 @@ export async function requireAdmin() {
   if (!user || user.role !== "ADMIN") redirect("/admin/login");
   return user;
 }
-
-// Very small in-memory throttle for login attempts (per process).
-const attempts = new Map<string, { count: number; until: number }>();
-
-export function loginThrottled(key: string): boolean {
-  const a = attempts.get(key);
-  return !!a && a.count >= 5 && a.until > Date.now();
-}
-
-export function recordLoginFailure(key: string) {
-  const a = attempts.get(key);
-  const now = Date.now();
-  if (!a || a.until < now) attempts.set(key, { count: 1, until: now + 15 * 60 * 1000 });
-  else a.count += 1;
-}
-
-export function clearLoginFailures(key: string) {
-  attempts.delete(key);
-}

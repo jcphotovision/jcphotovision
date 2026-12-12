@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { notifyInquiryReceived } from "@/lib/email/notifications";
+import { clientIp, consumeRateLimit } from "@/lib/rate-limit";
 
 const schema = z.object({
   name: z.string().trim().min(2, "Please tell us your name").max(120),
@@ -26,6 +27,10 @@ export async function submitInquiry(_prev: InquiryState, formData: FormData): Pr
   }
   const { website: _hp, ...data } = parsed.data;
   void _hp;
+  // Each message triggers an auto-reply email, so cap how often one visitor can send.
+  if (!(await consumeRateLimit(`inquiry:${await clientIp()}`, 5, 60 * 60 * 1000))) {
+    return { ok: false, error: "You've sent several messages already — please try again in an hour, or email us directly." };
+  }
   const inquiry = await prisma.inquiry.create({ data });
   // Auto-reply to the client + heads-up to the studio. Never throws; failures are kept for retry.
   await notifyInquiryReceived(inquiry.id);

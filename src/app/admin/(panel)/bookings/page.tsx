@@ -32,10 +32,10 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
   if (status === "cancelled") Object.assign(where, { status: "CANCELLED" });
   if (q) {
     where.OR = [
-      { reference: { contains: q.toUpperCase() } },
-      { client: { name: { contains: q } } },
-      { client: { email: { contains: q.toLowerCase() } } },
-      { packageName: { contains: q } },
+      { reference: { contains: q, mode: "insensitive" } },
+      { client: { name: { contains: q, mode: "insensitive" } } },
+      { client: { email: { contains: q, mode: "insensitive" } } },
+      { packageName: { contains: q, mode: "insensitive" } },
     ];
   }
 

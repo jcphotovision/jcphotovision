@@ -34,7 +34,7 @@ export default async function MockCheckoutPage({ params }: { params: Promise<{ p
     <main className="flex min-h-screen items-center justify-center bg-mist px-5 py-16">
       <div className="w-full max-w-md">
         <p className="mb-4 text-center">
-          <span className="rounded-full bg-warning-soft px-3 py-1 text-[12px] font-medium text-warning">Test mode · simulated payment</span>
+          <span className="rounded-full bg-warning-soft px-3 py-1 text-[12px] font-medium text-warning">Demo mode · simulated payment</span>
         </p>
         <div className="rounded-3xl bg-white p-8 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.18)] md:p-10">
           <p className="font-serif text-2xl">{settings.businessName}</p>
@@ -43,8 +43,8 @@ export default async function MockCheckoutPage({ params }: { params: Promise<{ p
           <p className="mt-1 text-[13px] text-faint">Booking {reference}</p>
 
           <div className="mt-8 rounded-2xl bg-mist p-5 text-[14px] leading-relaxed text-ink-2">
-            This page stands in for the real payment provider during development. No card details are collected and no money moves.
-            Set <code className="rounded bg-white px-1">PAYMENT_PROVIDER=stripe</code> to use Stripe Checkout.
+            This is a demo of the booking flow. In the live site, this step is a secure card payment with Stripe. Here, no card
+            details are collected and no money moves — the booking, confirmation and emails all work as they will for real.
           </div>
 
           <form action={pay} className="mt-8">

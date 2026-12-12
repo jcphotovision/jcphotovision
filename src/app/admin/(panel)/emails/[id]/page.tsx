@@ -79,12 +79,12 @@ export default async function EmailPreviewPage({ params }: { params: Promise<{ i
           </Card>
 
           {email.error && (
-            <Card title="Delivery error">
-              <p className="font-mono text-[12px] break-words text-danger">{email.error}</p>
+            <Card title={email.status === "FAILED" ? "Delivery error" : "Note"}>
+              <p className={email.status === "FAILED" ? "font-mono text-[12px] break-words text-danger" : "text-[13px] text-muted"}>{email.error}</p>
             </Card>
           )}
 
-          {(email.status === "FAILED" || email.status === "LOGGED") && (
+          {(email.status === "FAILED" || (email.status === "LOGGED" && email.provider !== "skipped")) && (
             <Card title={email.status === "FAILED" ? "Try again" : "Send for real"}>
               <p className="text-[13px] text-muted">
                 {email.status === "FAILED"

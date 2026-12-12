@@ -57,7 +57,7 @@ export function Badge({ tone = "neutral", children }: { tone?: keyof typeof TONE
 
 const EMAIL_STATUS: Record<string, { label: string; tone: keyof typeof TONES }> = {
   SENT: { label: "Sent", tone: "success" },
-  LOGGED: { label: "Not sent (dev)", tone: "neutral" },
+  LOGGED: { label: "Not sent", tone: "neutral" },
   FAILED: { label: "Failed", tone: "danger" },
   QUEUED: { label: "Queued", tone: "warning" },
 };
