@@ -1,0 +1,500 @@
+// Jasmine Gallery — data model
+// Money is always stored as integer minor units (cents).
+// Dev uses SQLite; for production switch `provider` to "postgresql".
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ─────────────────────────────────────────────────────────────
+
+enum Role {
+  ADMIN
+  CLIENT
+}
+
+enum DepositType {
+  PERCENT
+  FIXED
+}
+
+enum BookingStatus {
+  PENDING_PAYMENT
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
+enum ContractStatus {
+  PENDING
+  SIGNED
+  VOID
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+  /// A manually recorded payment that was entered by mistake
+  VOIDED
+}
+
+enum PaymentType {
+  DEPOSIT
+  BALANCE
+  OTHER
+}
+
+enum PaymentMethod {
+  CARD
+  CASH
+  BANK_TRANSFER
+  OTHER
+}
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PARTIALLY_PAID
+  PAID
+  VOID
+}
+
+enum GalleryStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum EmailStatus {
+  /// Saved, not yet handed to the provider
+  QUEUED
+  SENT
+  FAILED
+  /// No email provider configured (development): stored for preview only
+  LOGGED
+}
+
+enum InquiryStatus {
+  NEW
+  REPLIED
+  ARCHIVED
+}
+
+// ─── Auth ──────────────────────────────────────────────────────────────
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  passwordHash String?
+  role         Role      @default(CLIENT)
+  sessions     Session[]
+  client       Client?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+// ─── CRM ───────────────────────────────────────────────────────────────
+
+model Client {
+  id        String    @id @default(cuid())
+  name      String
+  email     String    @unique
+  phone     String?
+  notes     String?
+  userId    String?   @unique
+  user      User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  bookings  Booking[]
+  invoices  Invoice[]
+  payments  Payment[]
+  galleries Gallery[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Inquiry {
+  id        String        @id @default(cuid())
+  name      String
+  email     String
+  phone     String?
+  service   String?
+  eventDate String?
+  message   String
+  status    InquiryStatus @default(NEW)
+  createdAt DateTime      @default(now())
+}
+
+// ─── Catalogue: services, packages, add-ons ────────────────────────────
+
+model ServiceCategory {
+  id          String                @id @default(cuid())
+  slug        String                @unique
+  name        String
+  tagline     String?
+  description String?
+  coverImage  String?
+  sortOrder   Int                   @default(0)
+  isActive    Boolean               @default(true)
+  packages    Package[]
+  collections PortfolioCollection[]
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+}
+
+model Package {
+  id              String          @id @default(cuid())
+  slug            String          @unique
+  categoryId      String
+  category        ServiceCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  name            String
+  subtitle        String?
+  description     String?
+  price           Int
+  durationMinutes Int
+  depositType     DepositType     @default(PERCENT)
+  /// Percent (0–100) when depositType = PERCENT, otherwise cents.
+  depositValue    Int             @default(30)
+  /// One inclusion per line.
+  inclusions      String          @default("")
+  coverImage      String?
+  isFeatured      Boolean         @default(false)
+  isActive        Boolean         @default(true)
+  sortOrder       Int             @default(0)
+  addOns          AddOn[]
+  bookings        Booking[]
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+}
+
+model AddOn {
+  id            String         @id @default(cuid())
+  name          String
+  description   String?
+  price         Int
+  /// e.g. "per hour", "per look"
+  unitLabel     String?
+  allowQuantity Boolean        @default(false)
+  maxQuantity   Int            @default(1)
+  isActive      Boolean        @default(true)
+  sortOrder     Int            @default(0)
+  packages      Package[]
+  bookingItems  BookingAddOn[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+}
+
+// ─── Availability & settings ───────────────────────────────────────────
+
+model AvailabilityRule {
+  id        String  @id @default(cuid())
+  /// 0 = Sunday … 6 = Saturday
+  weekday   Int
+  /// "HH:mm" in the business timezone
+  startTime String
+  endTime   String
+  isActive  Boolean @default(true)
+}
+
+model BlockedDate {
+  id     String  @id @default(cuid())
+  /// "YYYY-MM-DD" in the business timezone
+  date   String  @unique
+  reason String?
+}
+
+model BusinessSettings {
+  id                  Int      @id @default(1)
+  businessName        String   @default("Jasmine Gallery")
+  tagline             String   @default("Portrait photography")
+  email               String   @default("hello@jasminegallery.com")
+  phone               String?
+  location            String?
+  instagram           String?
+  currency            String   @default("USD")
+  timezone            String   @default("America/Los_Angeles")
+  slotIntervalMinutes Int      @default(30)
+  bufferMinutes       Int      @default(30)
+  minNoticeHours      Int      @default(48)
+  maxAdvanceDays      Int      @default(270)
+  holdMinutes         Int      @default(30)
+  heroImage           String?
+  aboutImage          String?
+  aboutText           String?
+  updatedAt           DateTime @updatedAt
+}
+
+// ─── Bookings, contracts, payments, invoices ───────────────────────────
+
+model Booking {
+  id            String         @id @default(cuid())
+  reference     String         @unique
+  clientId      String
+  client        Client         @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  packageId     String
+  package       Package        @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  status        BookingStatus  @default(PENDING_PAYMENT)
+  startAt       DateTime
+  endAt         DateTime
+  location      String?
+  notes         String?
+  internalNotes String?
+  // price snapshot at booking time
+  packageName   String
+  packagePrice  Int
+  addOnsTotal   Int            @default(0)
+  total         Int
+  depositAmount Int
+  amountPaid    Int            @default(0)
+  currency      String
+  holdExpiresAt DateTime?
+  confirmedAt   DateTime?
+  cancelledAt   DateTime?
+  addOns        BookingAddOn[]
+  contract      Contract?
+  payments      Payment[]
+  invoices      Invoice[]
+  gallery       Gallery?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([startAt])
+  @@index([status])
+}
+
+model BookingAddOn {
+  id        String  @id @default(cuid())
+  bookingId String
+  booking   Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  addOnId   String?
+  addOn     AddOn?  @relation(fields: [addOnId], references: [id], onDelete: SetNull)
+  name      String
+  unitPrice Int
+  quantity  Int     @default(1)
+  total     Int
+}
+
+model ContractTemplate {
+  id        String     @id @default(cuid())
+  name      String
+  /// Markdown-ish text with {{placeholders}}
+  body      String
+  isDefault Boolean    @default(false)
+  contracts Contract[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model Contract {
+  id              String            @id @default(cuid())
+  bookingId       String            @unique
+  booking         Booking           @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  templateId      String?
+  template        ContractTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  title           String
+  /// Rendered snapshot — never changes after signing
+  body            String
+  /// SHA-256 of body, proves the signed text was not altered
+  bodyHash        String
+  status          ContractStatus    @default(PENDING)
+  signedName      String?
+  /// PNG data URL of the drawn signature
+  signatureData   String?
+  signedAt        DateTime?
+  signerIp        String?
+  signerUserAgent String?
+  createdAt       DateTime          @default(now())
+}
+
+model Payment {
+  id          String        @id @default(cuid())
+  bookingId   String?
+  booking     Booking?      @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  invoiceId   String?
+  invoice     Invoice?      @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  clientId    String?
+  client      Client?       @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  amount      Int
+  currency    String
+  type        PaymentType   @default(DEPOSIT)
+  method      PaymentMethod @default(CARD)
+  /// "mock" | "stripe" | "manual" | future: "ecpay"
+  provider    String
+  /// Checkout session / transaction id at the provider
+  providerRef String?       @unique
+  status      PaymentStatus @default(PENDING)
+  note        String?
+  paidAt      DateTime?
+  voidedAt    DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([status, paidAt])
+}
+
+model Invoice {
+  id         String        @id @default(cuid())
+  number     String        @unique
+  clientId   String
+  client     Client        @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  bookingId  String?
+  booking    Booking?      @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  status     InvoiceStatus @default(DRAFT)
+  issueDate  DateTime      @default(now())
+  dueDate    DateTime?
+  subtotal   Int
+  total      Int
+  amountPaid Int           @default(0)
+  currency   String
+  notes      String?
+  items      InvoiceItem[]
+  payments   Payment[]
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+}
+
+model InvoiceItem {
+  id          String  @id @default(cuid())
+  invoiceId   String
+  invoice     Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  description String
+  quantity    Int     @default(1)
+  unitPrice   Int
+  total       Int
+  sortOrder   Int     @default(0)
+}
+
+// ─── Public portfolio ──────────────────────────────────────────────────
+
+model PortfolioCollection {
+  id          String           @id @default(cuid())
+  slug        String           @unique
+  title       String
+  subtitle    String?
+  description String?
+  location    String?
+  coverImage  String
+  categoryId  String?
+  category    ServiceCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  isFeatured  Boolean          @default(false)
+  isPublished Boolean          @default(true)
+  sortOrder   Int              @default(0)
+  images      PortfolioImage[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+}
+
+model PortfolioImage {
+  id           String              @id @default(cuid())
+  collectionId String
+  collection   PortfolioCollection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  url          String
+  alt          String?
+  width        Int
+  height       Int
+  sortOrder    Int                 @default(0)
+}
+
+// ─── Client galleries (phase 3) ────────────────────────────────────────
+
+model Gallery {
+  id                   String         @id @default(cuid())
+  slug                 String         @unique
+  title                String
+  clientId             String
+  client               Client         @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  bookingId            String?        @unique
+  booking              Booking?       @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  coverImage           String?
+  message              String?
+  /// Optional access code (hashed) for guests without a portal login
+  accessCodeHash       String?
+  status               GalleryStatus  @default(DRAFT)
+  allowDownload        Boolean        @default(true)
+  selectionLimit       Int?
+  selectionSubmittedAt DateTime?
+  expiresAt            DateTime?
+  images               GalleryImage[]
+  downloads            DownloadLog[]
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+}
+
+model GalleryImage {
+  id          String   @id @default(cuid())
+  galleryId   String
+  gallery     Gallery  @relation(fields: [galleryId], references: [id], onDelete: Cascade)
+  /// Web-size preview URL
+  url         String
+  /// Storage key of the full-resolution original (private)
+  originalKey String?
+  filename    String
+  width       Int
+  height      Int
+  sizeBytes   Int?
+  sortOrder   Int      @default(0)
+  isFavorite  Boolean  @default(false)
+  clientNote  String?
+  createdAt   DateTime @default(now())
+
+  @@index([galleryId, sortOrder])
+}
+
+model DownloadLog {
+  id        String   @id @default(cuid())
+  galleryId String
+  gallery   Gallery  @relation(fields: [galleryId], references: [id], onDelete: Cascade)
+  imageId   String?
+  /// "single" | "all"
+  kind      String
+  ip        String?
+  createdAt DateTime @default(now())
+}
+
+// ─── Email outbox ──────────────────────────────────────────────────────
+
+/// Every email the system sends is stored first, then delivered — so nothing is lost silently
+/// and failed sends can be retried from the dashboard.
+model EmailLog {
+  id          String      @id @default(cuid())
+  /// e.g. "inquiry_received", "booking_confirmed", "payment_receipt"
+  kind        String
+  /// Prevents the same notification from going out twice
+  dedupeKey   String?     @unique
+  to          String
+  replyTo     String?
+  subject     String
+  html        String
+  text        String
+  /// JSON array of { filename, content (base64), contentType }
+  attachments String?
+  status      EmailStatus @default(QUEUED)
+  provider    String?
+  providerId  String?
+  error       String?
+  attempts    Int         @default(0)
+  bookingId   String?
+  inquiryId   String?
+  sentAt      DateTime?
+  createdAt   DateTime    @default(now())
+
+  @@index([createdAt])
+  @@index([bookingId])
+}
