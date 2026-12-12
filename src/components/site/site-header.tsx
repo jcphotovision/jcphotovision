@@ -37,51 +37,54 @@ export function SiteHeader({ businessName }: { businessName: string }) {
   const transparent = overHero && !scrolled && !open;
 
   return (
-    <header
-      className={cn(
-        "fixed inset-x-0 top-0 z-50 transition-[background-color,color,border-color] duration-500",
-        transparent ? "border-b border-transparent text-white" : "glass border-b border-black/[0.06] text-ink",
-      )}
-    >
-      <div className="container-x flex h-14 items-center justify-between md:h-16">
-        <Link href="/" className="font-serif text-[22px] leading-none tracking-[0.01em] md:text-2xl" aria-label={`${businessName} home`}>
-          {businessName}
-        </Link>
-
-        <nav className="hidden items-center gap-9 md:flex" aria-label="Main">
-          {NAV.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                "text-[13px] font-medium tracking-wide transition-opacity hover:opacity-100",
-                pathname.startsWith(item.href) ? "opacity-100" : "opacity-70",
-              )}
-            >
-              {item.label}
-            </Link>
-          ))}
-          <Link href="/book" className={cn("btn btn-sm", transparent ? "btn-light" : "btn-primary")}>
-            Book a session
+    <>
+      <header
+        className={cn(
+          "fixed inset-x-0 top-0 z-50 transition-[background-color,color,border-color] duration-500",
+          transparent ? "border-b border-transparent text-white" : "glass border-b border-black/[0.06] text-ink",
+        )}
+      >
+        <div className="container-x flex h-14 items-center justify-between md:h-16">
+          <Link href="/" className="font-serif text-[22px] leading-none tracking-[0.01em] md:text-2xl" aria-label={`${businessName} home`}>
+            {businessName}
           </Link>
-        </nav>
 
-        <button
-          type="button"
-          className="relative -mr-2 flex h-10 w-10 items-center justify-center md:hidden"
-          aria-label={open ? "Close menu" : "Open menu"}
-          aria-expanded={open}
-          onClick={() => setOpen((v) => !v)}
-        >
-          <span className={cn("absolute h-px w-5 bg-current transition-transform duration-500", open ? "rotate-45" : "-translate-y-[4px]")} />
-          <span className={cn("absolute h-px w-5 bg-current transition-transform duration-500", open ? "-rotate-45" : "translate-y-[4px]")} />
-        </button>
-      </div>
+          <nav className="hidden items-center gap-9 md:flex" aria-label="Main">
+            {NAV.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={cn(
+                  "text-[13px] font-medium tracking-wide transition-opacity hover:opacity-100",
+                  pathname.startsWith(item.href) ? "opacity-100" : "opacity-70",
+                )}
+              >
+                {item.label}
+              </Link>
+            ))}
+            <Link href="/book" className={cn("btn btn-sm", transparent ? "btn-light" : "btn-primary")}>
+              Book a session
+            </Link>
+          </nav>
 
-      {/* Mobile menu */}
+          <button
+            type="button"
+            className="relative -mr-2 flex h-10 w-10 items-center justify-center md:hidden"
+            aria-label={open ? "Close menu" : "Open menu"}
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+          >
+            <span className={cn("absolute h-px w-5 bg-current transition-transform duration-500", open ? "rotate-45" : "-translate-y-[4px]")} />
+            <span className={cn("absolute h-px w-5 bg-current transition-transform duration-500", open ? "-rotate-45" : "translate-y-[4px]")} />
+          </button>
+        </div>
+      </header>
+
+      {/* Mobile menu — kept outside <header>: the header's backdrop-filter makes it the containing
+          block for fixed children in Safari/WebKit, which would shrink this panel to the header's height. */}
       <div
         className={cn(
-          "fixed inset-x-0 top-14 bottom-0 bg-white px-6 pt-8 transition-[opacity,visibility] duration-500 md:hidden",
+          "fixed inset-x-0 top-14 bottom-0 z-40 overflow-y-auto overscroll-contain bg-white px-6 pt-8 pb-[max(2rem,env(safe-area-inset-bottom))] transition-[opacity,visibility] duration-500 md:hidden",
           open ? "visible opacity-100" : "invisible opacity-0",
         )}
       >
@@ -101,6 +104,6 @@ export function SiteHeader({ businessName }: { businessName: string }) {
           ))}
         </nav>
       </div>
-    </header>
+    </>
   );
 }
