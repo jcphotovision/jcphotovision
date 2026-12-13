@@ -31,7 +31,7 @@ export default async function AboutPage() {
           <Reveal delay={150}>
             <p className="eyebrow">About</p>
             <h1 className="display mt-4 text-[clamp(3rem,7vw,6rem)]">
-              Hello, I&apos;m <em>Jasmine</em>.
+              Behind the <em>lens</em>.
             </h1>
             <p className="mt-8 text-xl leading-relaxed text-ink-2">{settings.aboutText}</p>
             <p className="mt-6 leading-relaxed text-muted">

@@ -44,7 +44,7 @@
    - 測試預約／詢問時，「客戶 Email」請填**你的 Resend 帳號 Email**，才收得到確認信與收據。
    - 寄給其他地址的信會在後台 **Emails** 顯示 *Failed*，並附上 Resend 的錯誤說明——網站其他功能不受影響。
    - 想讓攝影師用自己的信箱測試：在 Resend 驗證一個你擁有的網域（見文末「之後」），再設定 `EMAIL_FROM`。
-4. `EMAIL_FROM` 目前**不用設**（預設就是 `Jasmine Gallery <onboarding@resend.dev>`）。
+4. `EMAIL_FROM` 目前**不用設**（預設就是 `Jcphotovisions <onboarding@resend.dev>`）。
 
 ## 步驟 4：重新部署
 
@@ -57,7 +57,7 @@
 ## 步驟 5：部署後設定（後台）
 
 1. 前往 `https://<專案名稱>.vercel.app/admin`，用步驟 1 的 `ADMIN_EMAIL` / `ADMIN_PASSWORD` 登入。
-2. **Settings → Studio → Email** 改成**你的 Resend 帳號 Email**——「有新預約／新詢問」的通知會寄到這裡（Demo 資料裡的 `hello@jasminegallery.com` 目前收不到信）。
+2. **Settings → Studio → Email** 改成**你的 Resend 帳號 Email**——「有新預約／新詢問」的通知會寄到這裡（Demo 資料裡的 `hello@jcphotovisions.com` 目前收不到信）。
 3. 依需要調整營業時間、方案價格等（都會即時生效）。
 
 ## 步驟 6：完整測一次
@@ -97,8 +97,8 @@
 
 ## 之後：從 Demo 到正式上線
 
-1. 買網域（例如 `jasminegallery.com`，可直接在 Vercel 買）→ Project → Settings → Domains 加入。
-2. Resend → Domains 驗證網域（DNS 在 Vercel 的話可一鍵設定），設定 `EMAIL_FROM="Jasmine Gallery <hello@jasminegallery.com>"`。
+1. 買網域（例如 `jcphotovisions.com`，可直接在 Vercel 買）→ Project → Settings → Domains 加入。
+2. Resend → Domains 驗證網域（DNS 在 Vercel 的話可一鍵設定），設定 `EMAIL_FROM="Jcphotovisions <hello@jcphotovisions.com>"`。
 3. 升級 Vercel Pro；Neon 視用量升級。
 4. 串 Stripe：設定 `PAYMENT_PROVIDER=stripe`、`STRIPE_SECRET_KEY`、`STRIPE_WEBHOOK_SECRET`，Webhook 指向 `https://<網域>/api/webhooks/stripe`（先用測試金鑰）。
 5. 從後台換上真實作品與方案，刪除 Demo 預約資料。

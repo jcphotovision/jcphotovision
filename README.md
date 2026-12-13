@@ -1,4 +1,4 @@
-# Jasmine Gallery
+# Jcphotovisions
 
 An all-in-one platform for a portrait photography studio: portfolio, services & pricing, online booking with add-ons, e-signed contracts, deposit payments, and a private studio dashboard.
 

@@ -1,4 +1,4 @@
-# Jasmine Gallery — 攝影事業一站式平台 細部規劃
+# Jcphotovisions — 攝影事業一站式平台 細部規劃
 
 > 目標：把「作品集展示、服務方案、線上預約、合約簽署、訂金付款、後台營運、客戶相簿交付、客戶專區」整合在同一個平台，取代多個 SaaS 訂閱（如 Pixieset / HoneyBook / Calendly / Dubsado）。
 >
@@ -200,7 +200,7 @@ npm run dev               # http://localhost:3000
 - 後台：`/admin`（管理員帳號密碼在 `.env` 的 `ADMIN_EMAIL` / `ADMIN_PASSWORD`）
 - 金流：`PAYMENT_PROVIDER=mock` 會走模擬結帳；改成 `stripe` 並填入 `STRIPE_SECRET_KEY`、`STRIPE_WEBHOOK_SECRET`（Stripe 測試金鑰）即可走真實 Stripe Checkout。本機測試 Webhook：`stripe listen --forward-to localhost:3000/api/webhooks/stripe`。
 
-- Email：沒有 `RESEND_API_KEY` 時信件只會存進資料庫，到後台 `/admin/emails` 預覽。要真的寄出：在 Resend 驗證網域（SPF / DKIM），填入 `RESEND_API_KEY` 與 `EMAIL_FROM`（例如 `Jasmine Gallery <hello@jasminegallery.com>`）。攝影師收到的通知會寄到後台「設定」裡的 Email。
+- Email：沒有 `RESEND_API_KEY` 時信件只會存進資料庫，到後台 `/admin/emails` 預覽。要真的寄出：在 Resend 驗證網域（SPF / DKIM），填入 `RESEND_API_KEY` 與 `EMAIL_FROM`（例如 `Jcphotovisions <hello@jcphotovisions.com>`）。攝影師收到的通知會寄到後台「設定」裡的 Email。
 
 ### 5.1 已知事項
 - `npm audit` 會回報 Prisma CLI（開發用工具）相依套件 `deepmerge-ts`、`effect` 的弱點；只影響開發工具，不會打包進網站。之後升級到 Prisma 7 穩定版時一併處理。
@@ -211,7 +211,7 @@ npm run dev               # http://localhost:3000
 | 項目 | 做法 |
 | --- | --- |
 | 網站 | Demo 期間用免費 Hobby；正式接客前升級 Vercel Pro（Hobby 限非商業用途）。連接 GitHub 自動部署 |
-| 網域 | 在 Vercel 購買或指向 `jasminegallery.com`，自動 HTTPS |
+| 網域 | 在 Vercel 購買或指向 `jcphotovisions.com`，自動 HTTPS |
 | 資料庫 | Vercel Marketplace 安裝 **Neon Postgres**（帳單併入 Vercel）；部署時自動 `prisma migrate deploy`，空資料庫才寫入 Demo 資料 |
 | Email | Vercel Marketplace 安裝 **Resend**，自動帶入 `RESEND_API_KEY`；網域在 Vercel 買的話 DNS 驗證可自動完成 |
 | 金流 | Vercel Marketplace 的 **Stripe** 整合（先沙盒、再切正式）；Webhook 指向 `https://<網域>/api/webhooks/stripe` |

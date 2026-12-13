@@ -32,7 +32,7 @@ export function isTestAddress(email: string) {
 }
 
 function fromAddress() {
-  return process.env.EMAIL_FROM || "Jasmine Gallery <onboarding@resend.dev>";
+  return process.env.EMAIL_FROM || "Jcphotovisions <onboarding@resend.dev>";
 }
 
 /**

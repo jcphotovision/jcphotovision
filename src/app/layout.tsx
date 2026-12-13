@@ -13,11 +13,11 @@ const cormorant = Cormorant_Garamond({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Jasmine Gallery — Editorial Portrait Photography", template: "%s — Jasmine Gallery" },
+  title: { default: "Jcphotovisions — Editorial Portrait Photography", template: "%s — Jcphotovisions" },
   description:
     "Editorial portrait photography in Los Angeles. Portraits, couples, family & maternity and personal branding sessions — book online.",
   metadataBase: new URL(siteOrigin()),
-  openGraph: { type: "website", siteName: "Jasmine Gallery" },
+  openGraph: { type: "website", siteName: "Jcphotovisions" },
 };
 
 export const viewport: Viewport = {

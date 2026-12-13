@@ -25,7 +25,7 @@ export function bookingIcs(booking: IcsBooking, settings: IcsSettings): string {
     `PRODID:-//${esc(settings.businessName)}//Bookings//EN`,
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",
-    `UID:${booking.reference}@jasmine-gallery`,
+    `UID:${booking.reference}@jcphotovisions`,
     `DTSTAMP:${icsDate(new Date())}`,
     `DTSTART:${icsDate(booking.startAt)}`,
     `DTEND:${icsDate(booking.endAt)}`,

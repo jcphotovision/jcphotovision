@@ -28,12 +28,12 @@ async function main(adminEmail: string, passwordHash: string) {
   await db.businessSettings.create({
     data: {
       id: 1,
-      businessName: "Jasmine Gallery",
+      businessName: "Jcphotovisions",
       tagline: "Editorial portrait photography",
-      email: "hello@jasminegallery.com",
+      email: "hello@jcphotovisions.com",
       phone: "+1 (310) 555-0142",
       location: "Los Angeles, California",
-      instagram: "jasminegallery",
+      instagram: "jcphotovisions",
       currency: "USD",
       timezone: TZ,
       slotIntervalMinutes: 30,
@@ -49,7 +49,7 @@ async function main(adminEmail: string, passwordHash: string) {
   });
 
   await db.user.create({
-    data: { email: adminEmail, name: "Jasmine", role: "ADMIN", passwordHash },
+    data: { email: adminEmail, name: "Jcphotovisions", role: "ADMIN", passwordHash },
   });
 
   // ─── Availability ────────────────────────────────────────────────────
@@ -421,7 +421,7 @@ async function main(adminEmail: string, passwordHash: string) {
     const client = await db.client.create({ data: b.client });
     const signedAt = new Date(startAt.getTime() - 30 * 86_400_000);
     const body = renderContract(CONTRACT_TEMPLATE, {
-      business_name: "Jasmine Gallery",
+      business_name: "Jcphotovisions",
       client_name: b.client.name,
       client_email: b.client.email,
       package_name: pkg.name,
@@ -479,7 +479,7 @@ async function main(adminEmail: string, passwordHash: string) {
 
   await db.inquiry.createMany({
     data: [
-      { name: "Chloe Martin", email: "chloe.martin@example.com", service: "Portraits", eventDate: "Late January", message: "Hi Jasmine! I'd love a styled portrait session for my 30th birthday. Do you have availability on a weekend in late January?" },
+      { name: "Chloe Martin", email: "chloe.martin@example.com", service: "Portraits", eventDate: "Late January", message: "Hi there! I'd love a styled portrait session for my 30th birthday. Do you have availability on a weekend in late January?" },
       { name: "Ryan Patel", email: "ryan.patel@example.com", service: "Personal Branding", message: "Looking for team headshots for 8 people at our office. Can you quote for on-location?" },
       { name: "Mia Lopez", email: "mia.lopez@example.com", service: "Family & Maternity", eventDate: "March", message: "Due in April — would love maternity photos in March, ideally outdoors.", status: "REPLIED" },
     ],
@@ -526,7 +526,7 @@ async function run() {
     console.log("Database already has data — skipping demo seed.");
     return;
   }
-  const adminEmail = process.env.ADMIN_EMAIL ?? "studio@jasminegallery.test";
+  const adminEmail = process.env.ADMIN_EMAIL ?? "studio@jcphotovisions.test";
   const adminPassword = process.env.ADMIN_PASSWORD;
   if (!adminPassword) throw new Error("Set ADMIN_PASSWORD (in .env locally, or in Vercel's Environment Variables) before seeding");
   // bcrypt before the transaction so the transaction stays short
