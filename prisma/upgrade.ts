@@ -123,7 +123,7 @@ async function toVersion4(db: Prisma.TransactionClient) {
       ...(settings.timezone === "America/Los_Angeles" && { timezone: "America/New_York" }),
       ...(settings.location === "Los Angeles, California" && { location: "Tallahassee, Florida" }),
       ...(settings.phone === "+1 (310) 555-0142" && { phone: "+1 (850) 555-0142" }),
-      // Her Instagram handle has no trailing "s", unlike the studio name.
+      // Her Instagram handle is @jcphotovision.
       ...(settings.instagram === "jcphotovisions" && { instagram: "jcphotovision" }),
     },
   });

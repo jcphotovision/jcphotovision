@@ -15,8 +15,9 @@
 
 ## 步驟 1：建立 Vercel 專案
 
-1. 到 <https://vercel.com/signup> 用 **GitHub** 登入（選 Hobby 方案）。
-2. **Add New… → Project**，選 GitHub 上的 `jimmg35/jasmine`，按 **Import**。
+1. 用工作室的 Vercel 帳號登入（Hobby 方案），到 **Account Settings → Authentication / Login Connections** 連接 GitHub。
+2. **Add New… → Project** → Import Git Repository。如果清單裡沒有 `jcphotovision/jcphotovision`：按 **Adjust GitHub App Permissions**，把 Vercel 的 GitHub App 安裝到 **jcphotovision** 組織，並允許存取這個 repo，再回來按 **Import**。
+   - Repo 要維持 **Public**：Hobby 方案不能部署 GitHub 組織裡的 Private repo（要 Pro）。
 3. Framework 會自動偵測為 Next.js；Build Command 不用改（`vercel.json` 已指定）。
 4. 展開 **Environment Variables**，先加入下面三個（其他之後再加）：
 
@@ -44,14 +45,14 @@
    - 測試預約／詢問時，「客戶 Email」請填**你的 Resend 帳號 Email**，才收得到確認信與收據。
    - 寄給其他地址的信會在後台 **Emails** 顯示 *Failed*，並附上 Resend 的錯誤說明——網站其他功能不受影響。
    - 想讓攝影師用自己的信箱測試：在 Resend 驗證一個你擁有的網域（見文末「之後」），再設定 `EMAIL_FROM`。
-4. `EMAIL_FROM` 目前**不用設**（預設就是 `Jcphotovisions <onboarding@resend.dev>`）。
+4. `EMAIL_FROM` 目前**不用設**（預設就是 `Jcphotovision <onboarding@resend.dev>`）。
 
 ## 步驟 4：加入 Vercel Blob（後台上傳照片）
 
 後台的首頁照片、About 照片、服務與方案封面都可以直接上傳照片；照片存在 Vercel Blob。
 
 1. 專案 → 上方 **Storage** → **Create Database** → 選 **Blob** → **Continue**。
-2. 名稱隨意（例如 `jcphotovisions-photos`）；**Access 一定要選 Public**（網站訪客要能看到照片；建立後不能更改）；Region 選 **US East / Washington, D.C. (iad1)**。
+2. 名稱隨意（例如 `jcphotovision-photos`）；**Access 一定要選 Public**（網站訪客要能看到照片；建立後不能更改）；Region 選 **US East / Washington, D.C. (iad1)**。
 3. 建立後連到這個專案，勾選 **Production、Preview、Development** 全部環境，**Custom Prefix 留空**。
 4. 到 **Settings → Environment Variables** 確認多了 `BLOB_READ_WRITE_TOKEN`。
 5. 要等**重新部署**（下一步）之後才會生效；在那之前上傳會顯示 *Photo uploads aren't switched on yet*。
@@ -72,7 +73,7 @@
 ## 步驟 6：部署後設定（後台）
 
 1. 前往 `https://<專案名稱>.vercel.app/admin`，用步驟 1 的 `ADMIN_EMAIL` / `ADMIN_PASSWORD` 登入。
-2. **Settings → Studio → Email** 改成**你的 Resend 帳號 Email**——「有新預約／新詢問」的通知會寄到這裡（Demo 資料裡的 `hello@jcphotovisions.com` 目前收不到信）。
+2. **Settings → Studio → Email** 已是工作室信箱 `jcphotovision02@gmail.com`：網站上顯示的聯絡信箱、「有新預約／新詢問」的通知，以及客戶回信都用這個地址。注意：網域驗證之前，Resend 只能寄到**你的 Resend 帳號 Email**——如果 Resend 帳號不是用這個 Gmail 註冊的，給工作室的通知會在 **Emails** 顯示 *Failed*（和步驟 3 說的客戶信件限制一樣），驗證網域後就會正常。
 3. 依需要調整營業時間、方案價格等（都會即時生效）：
    - **Services**：每個服務底下的 Bronze／Silver／Golden 方案——名稱、說明、價格、時長（可寫 *Half day* 之類的顯示文字）、訂金、張數與服裝／背景／地點數、限時優惠價、暫停接單。
    - 服務層級：封面、發布／隱藏／草稿／封存、立即預約或人工審核、只接受諮詢或報價、自己的營業時間、合約與問卷、加購項目。
@@ -120,8 +121,8 @@
 
 ## 之後：從 Demo 到正式上線
 
-1. 買網域（例如 `jcphotovisions.com`，可直接在 Vercel 買）→ Project → Settings → Domains 加入。
-2. Resend → Domains 驗證網域（DNS 在 Vercel 的話可一鍵設定），設定 `EMAIL_FROM="Jcphotovisions <hello@jcphotovisions.com>"`。
+1. 買網域（例如 `jcphotovision.com`，可直接在 Vercel 買）→ Project → Settings → Domains 加入。
+2. Resend → Domains 驗證網域（DNS 在 Vercel 的話可一鍵設定），設定 `EMAIL_FROM="Jcphotovision <hello@jcphotovision.com>"`。
 3. 升級 Vercel Pro；Neon 視用量升級。
 4. 串 Stripe：設定 `PAYMENT_PROVIDER=stripe`、`STRIPE_SECRET_KEY`、`STRIPE_WEBHOOK_SECRET`，Webhook 指向 `https://<網域>/api/webhooks/stripe`（先用測試金鑰）。
 5. 從後台換上真實作品與方案，刪除 Demo 預約資料。

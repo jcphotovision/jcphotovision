@@ -1,4 +1,4 @@
-# Jcphotovisions
+# Jcphotovision
 
 An all-in-one platform for a portrait photography studio: portfolio, services with nested Bronze / Silver / Golden packages, online booking with add-ons, questionnaires, discount codes, e-signed contracts, deposit payments, quote / consultation / collaboration requests, and a private studio dashboard.
 

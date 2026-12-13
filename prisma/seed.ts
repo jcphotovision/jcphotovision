@@ -29,10 +29,10 @@ async function main(adminEmail: string, passwordHash: string) {
   await db.businessSettings.create({
     data: {
       id: 1,
-      businessName: "Jcphotovisions",
+      businessName: "Jcphotovision",
       tagline: "Editorial portrait photography",
-      email: "hello@jcphotovisions.com",
-      phone: "+1 (850) 555-0142",
+      email: "jcphotovision02@gmail.com",
+      phone: "+1 (850) 559-5972",
       location: "Tallahassee, Florida",
       instagram: "jcphotovision",
       currency: "USD",
@@ -55,7 +55,7 @@ async function main(adminEmail: string, passwordHash: string) {
   });
 
   await db.user.create({
-    data: { email: adminEmail, name: "Jcphotovisions", role: "ADMIN", passwordHash },
+    data: { email: adminEmail, name: "Jcphotovision", role: "ADMIN", passwordHash },
   });
 
   // ─── Availability ────────────────────────────────────────────────────
@@ -145,7 +145,7 @@ async function main(adminEmail: string, passwordHash: string) {
     const client = await db.client.create({ data: b.client });
     const signedAt = new Date(startAt.getTime() - 30 * 86_400_000);
     const body = renderContract(CONTRACT_TEMPLATE, {
-      business_name: "Jcphotovisions",
+      business_name: "Jcphotovision",
       client_name: b.client.name,
       client_email: b.client.email,
       package_name: `${pkg.serviceName} — ${pkg.name}`,
@@ -254,7 +254,7 @@ async function run() {
     console.log("Database already has data — skipping demo seed.");
     return;
   }
-  const adminEmail = process.env.ADMIN_EMAIL ?? "studio@jcphotovisions.test";
+  const adminEmail = process.env.ADMIN_EMAIL ?? "studio@jcphotovision.test";
   const adminPassword = process.env.ADMIN_PASSWORD;
   if (!adminPassword) throw new Error("Set ADMIN_PASSWORD (in .env locally, or in Vercel's Environment Variables) before seeding");
   // bcrypt before the transaction so the transaction stays short

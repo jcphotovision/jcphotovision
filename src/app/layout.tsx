@@ -13,11 +13,11 @@ const cormorant = Cormorant_Garamond({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Jcphotovisions — Editorial Portrait Photography", template: "%s — Jcphotovisions" },
+  title: { default: "Jcphotovision — Editorial Portrait Photography", template: "%s — Jcphotovision" },
   description:
     "Portrait photography in Tallahassee, Florida. Birthdays, graduation, family & maternity, headshots and creative sessions — book online.",
   metadataBase: new URL(siteOrigin()),
-  openGraph: { type: "website", siteName: "Jcphotovisions" },
+  openGraph: { type: "website", siteName: "Jcphotovision" },
 };
 
 export const viewport: Viewport = {

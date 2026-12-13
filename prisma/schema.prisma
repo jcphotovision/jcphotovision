@@ -1,4 +1,4 @@
-// Jcphotovisions — data model
+// Jcphotovision — data model
 // Money is always stored as integer minor units (cents).
 // PostgreSQL everywhere: Neon on Vercel, `npx prisma dev` (or any Postgres) locally.
 
@@ -329,9 +329,9 @@ model BlockedDate {
 
 model BusinessSettings {
   id                  Int      @id @default(1)
-  businessName        String   @default("Jcphotovisions")
+  businessName        String   @default("Jcphotovision")
   tagline             String   @default("Portrait photography")
-  email               String   @default("hello@jcphotovisions.com")
+  email               String   @default("jcphotovision02@gmail.com")
   phone               String?
   location            String?
   instagram           String?
