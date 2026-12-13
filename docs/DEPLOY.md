@@ -38,10 +38,20 @@
 
 ## 步驟 3：加入 Resend（Email）
 
-1. 專案 → **Integrations**（或 <https://vercel.com/marketplace/resend>）→ **Resend** → **Install**，選 Free 方案並連到這個專案。
-2. 完成後確認 Environment Variables 多了 `RESEND_API_KEY`。
-   - 如果沒有自動帶入：到 <https://resend.com/api-keys> 建一把 API Key，手動加到 Vercel 的 `RESEND_API_KEY`。
-3. **重要——沒有自己的網域時的限制**：Resend 只允許從 `onboarding@resend.dev` 寄信，而且**只能寄給你的 Resend 帳號 Email**。所以 Demo 期間：
+Vercel Marketplace 的 **Resend email**（Native integration）一定要填**你擁有的網域**。依有沒有網域，二選一：
+
+**A. 有網域（建議；本專案用 `jcphotovision.com`）**
+
+1. 先買網域：專案 → **Settings → Domains → Add Domain** → 輸入網域 → **Buy**（DNS 會由 Vercel 管理）。同時加上 `www` 並設定轉到主網域。
+2. 專案 → **Integrations**（或 <https://vercel.com/marketplace/resend>）→ 選上方 Native 的 **Resend email** → **Install**：Domain 選你的網域、Region **North Virginia (us-east-1)**、Plan **Free**，連到這個專案、三個環境都勾、Prefix 留空。
+3. 確認 Environment Variables 多了 `RESEND_API_KEY`，並等 Resend 顯示網域驗證通過（如果它列出 SPF／DKIM 的 DNS 記錄沒有自動加上，到 Vercel → Domains → 該網域 → DNS Records 補上）。
+4. 設定 `EMAIL_FROM="Jcphotovision <hello@jcphotovision.com>"`（三個環境），再 Redeploy。這個地址只用來寄信；客戶按回覆會寄到後台設定的工作室 Email。這樣確認信、收據就能寄給任何客戶。
+
+**B. 沒有網域（只適合 Demo）**
+
+1. 到 <https://resend.com> 用工作室信箱註冊 → **API Keys** 建一把 Key。
+2. 在 Vercel 專案 → Settings → Environment Variables 新增 `RESEND_API_KEY`（Sensitive，三個環境）。
+3. **限制**：Resend 只允許從 `onboarding@resend.dev` 寄信，而且**只能寄給你的 Resend 帳號 Email**。所以 Demo 期間：
    - 測試預約／詢問時，「客戶 Email」請填**你的 Resend 帳號 Email**，才收得到確認信與收據。
    - 寄給其他地址的信會在後台 **Emails** 顯示 *Failed*，並附上 Resend 的錯誤說明——網站其他功能不受影響。
    - 想讓攝影師用自己的信箱測試：在 Resend 驗證一個你擁有的網域（見文末「之後」），再設定 `EMAIL_FROM`。

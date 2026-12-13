@@ -1,3 +1,7 @@
+# Jcphotovision — start here
+
+**Read [`docs/HANDOFF.md`](docs/HANDOFF.md) before doing anything else.** It lists the accounts and links (GitHub repo `jcphotovision/jcphotovision`, Vercel team and project `jcphotovision`), where the move to the new Vercel account stands, and the working rules for this project (talk to the owner in Traditional Chinese, ask before every commit and push, never handle passwords or API keys, never use a real database as Prisma's shadow database). Deployment steps are in [`docs/DEPLOY.md`](docs/DEPLOY.md).
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
