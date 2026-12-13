@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { isPhotoUrl, PHOTO_URL_MESSAGE } from "@/lib/photo-url";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { ActionState } from "@/components/admin/action-form";
@@ -57,7 +58,7 @@ const serviceSchema = z.object({
   slug: SLUG,
   tagline: z.string().max(140).nullable(),
   description: z.string().max(2000).nullable(),
-  coverImage: z.url("Cover image must be a full https:// address").nullable(),
+  coverImage: z.string().refine(isPhotoUrl, PHOTO_URL_MESSAGE).nullable(),
   status: z.enum(["DRAFT", "PUBLISHED", "HIDDEN", "ARCHIVED"]),
   mode: z.enum(["BOOKABLE", "CONSULTATION_ONLY", "QUOTE_ONLY"]),
   bookingMode: z.enum(["INSTANT", "APPROVAL"]),
@@ -250,7 +251,7 @@ const packageSchema = z.object({
   subtitle: z.string().max(140).nullable(),
   description: z.string().max(2000).nullable(),
   inclusions: z.string().max(4000),
-  coverImage: z.url("Cover image must be a full https:// address").nullable(),
+  coverImage: z.string().refine(isPhotoUrl, PHOTO_URL_MESSAGE).nullable(),
   price: z.number({ error: "Enter a valid price" }).int().min(0, "Enter a valid price"),
   durationMinutes: z.number().int().min(10, "The session must be at least 10 minutes").max(24 * 60, "The session can't be longer than 24 hours"),
   durationLabel: z.string().max(40).nullable(),

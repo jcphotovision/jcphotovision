@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { HeroPhoto } from "@/components/hero-photo";
 import { Reveal } from "@/components/reveal";
 import { prisma } from "@/lib/db";
 import { formatMoney } from "@/lib/money";
@@ -43,16 +44,17 @@ export default async function HomePage() {
   return (
     <>
       {/* ─── Hero ─────────────────────────────────────────────── */}
-      <section className="relative h-[100svh] min-h-[620px] overflow-hidden bg-black text-white">
+      <section className="relative isolate h-[100svh] min-h-[620px] overflow-hidden bg-black text-white">
         {settings.heroImage && (
-          <Image
+          <HeroPhoto
             src={settings.heroImage}
-            alt=""
-            fill
+            focusX={settings.heroFocusX}
+            focusY={settings.heroFocusY}
+            filter={settings.heroFilter}
             priority
             // On a portrait screen a landscape hero is cropped to fill the height, so it renders ~1.5× the height wide.
             sizes="(orientation: portrait) 150vh, 100vw"
-            className="animate-hero object-cover object-[75%_30%] opacity-90"
+            className="animate-hero opacity-90"
           />
         )}
         <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/5 to-black/70" />

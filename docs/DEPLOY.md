@@ -46,7 +46,19 @@
    - 想讓攝影師用自己的信箱測試：在 Resend 驗證一個你擁有的網域（見文末「之後」），再設定 `EMAIL_FROM`。
 4. `EMAIL_FROM` 目前**不用設**（預設就是 `Jcphotovisions <onboarding@resend.dev>`）。
 
-## 步驟 4：重新部署
+## 步驟 4：加入 Vercel Blob（後台上傳照片）
+
+後台的首頁照片、About 照片、服務與方案封面都可以直接上傳照片；照片存在 Vercel Blob。
+
+1. 專案 → 上方 **Storage** → **Create Database** → 選 **Blob** → **Continue**。
+2. 名稱隨意（例如 `jcphotovisions-photos`）；**Access 一定要選 Public**（網站訪客要能看到照片；建立後不能更改）；Region 選 **US East / Washington, D.C. (iad1)**。
+3. 建立後連到這個專案，勾選 **Production、Preview、Development** 全部環境，**Custom Prefix 留空**。
+4. 到 **Settings → Environment Variables** 確認多了 `BLOB_READ_WRITE_TOKEN`。
+5. 要等**重新部署**（下一步）之後才會生效；在那之前上傳會顯示 *Photo uploads aren't switched on yet*。
+
+> 照片會先在瀏覽器裡縮成最長邊 2400 px 的 WebP（另存一份 1000 px 的小圖給縮圖用），每張通常只有幾百 KB，手機原圖也能很快上傳。
+
+## 步驟 5：重新部署
 
 1. 專案 → **Deployments** → 最新一筆右側 **⋯ → Redeploy**。
 2. 在 Build Logs 會看到：
@@ -57,7 +69,7 @@
    - 改成 Tallahassee 的那次部署會顯示 `Catalogue version 4: studio settings moved to Tallahassee (time zone now America/New_York).`：地點、時區（美東）和 Demo 電話／預約地點都改到 Tallahassee，Instagram 改成 `@jcphotovision`；如果已經在後台改過這些設定，就不會被覆蓋。
 3. 部署完成後打開 `https://<專案名稱>.vercel.app`。
 
-## 步驟 5：部署後設定（後台）
+## 步驟 6：部署後設定（後台）
 
 1. 前往 `https://<專案名稱>.vercel.app/admin`，用步驟 1 的 `ADMIN_EMAIL` / `ADMIN_PASSWORD` 登入。
 2. **Settings → Studio → Email** 改成**你的 Resend 帳號 Email**——「有新預約／新詢問」的通知會寄到這裡（Demo 資料裡的 `hello@jcphotovisions.com` 目前收不到信）。
@@ -66,14 +78,15 @@
    - 服務層級：封面、發布／隱藏／草稿／封存、立即預約或人工審核、只接受諮詢或報價、自己的營業時間、合約與問卷、加購項目。
    - **Discount codes**（優惠碼）、**Questionnaires**（預約問卷）、**Contracts**（可建多份合約並指定給服務或方案）。
 
-## 步驟 6：完整測一次
+## 步驟 7：完整測一次
 
 1. 前台 **Book a session** → 選方案、日期時間 → 填資料（Email 用你的 Resend 帳號 Email）→ 簽名 → **Pay deposit**。
 2. 看到 *Demo mode · simulated payment* 頁面 → **Simulate successful payment** → 出現 *You're booked*。
 3. 信箱應收到：預約確認信（含收據與 `.ics` 行事曆檔）＋給工作室的新預約通知。
 4. 後台 **Bookings** 看得到這筆預約（狀態 Confirmed、已付訂金）；**Emails** 看得到每封信的寄送狀態。
 5. 前台 **Contact** 送一則訊息 → 收到自動回覆信，後台 **Inquiries** 看得到。
-6. **Proposal & Wedding Sessions** 頁面的 *Request a custom quote*、**Creativity Sessions** 的 *Request a collaboration* → 後台 **Inquiries** 打開該筆 → *Send offer* → 客戶收到專屬連結，選時間、簽約、付訂金。
+6. 後台 **Settings → Home page photo** → **Upload photo** 上傳一張照片 → 調整焦點與濾鏡 → **Save settings** → 首頁換成新照片。
+7. **Proposal & Wedding Sessions** 頁面的 *Request a custom quote*、**Creativity Sessions** 的 *Request a collaboration* → 後台 **Inquiries** 打開該筆 → *Send offer* → 客戶收到專屬連結，選時間、簽約、付訂金。
 
 ---
 
@@ -91,6 +104,7 @@
 | Neon 冷啟動 | 免費資料庫閒置約 5 分鐘會休眠，之後第一次開頁面會慢 1–2 秒 |
 | Email 收件人 | 沒驗證網域前，只能寄到你的 Resend 帳號 Email（見步驟 3） |
 | 付款 | 模擬結帳，不會扣款；正式版改用 Stripe |
+| 照片儲存 | Vercel Blob 在 Hobby 方案有免費額度（[官方說明](https://vercel.com/docs/vercel-blob/usage-and-pricing)：約每月 1 GB 儲存、10 GB 流量）；超過不會收費，但會暫停存取直到額度恢復。每張上傳照片約 0.3–1 MB |
 | 防濫用 | 已內建：後台登入錯 5 次鎖 15 分鐘、聯絡表單每 IP 每小時 5 則、預約每 IP 每小時 10 次 |
 
 ## 常見問題
@@ -98,6 +112,8 @@
 - **Build 失敗：`Environment variable not found: DATABASE_URL`** → 步驟 2 還沒完成，或 Neon 沒連到 Production 環境。
 - **Build 失敗：`Set ADMIN_PASSWORD…`** → 步驟 1 的 `ADMIN_PASSWORD` 沒設（只有第一次寫入 Demo 資料時需要）。
 - **想清空資料重來** → Vercel → Storage → 你的 Neon 資料庫 → **Open in Neon** → Branches → 把 `main` 分支 **Reset** 或刪掉重建，然後 Redeploy（會重新寫入 Demo 資料）。這會刪除所有預約，請確定再做。
+- **上傳照片顯示 *Photo uploads aren't switched on yet*** → 步驟 4 的 Blob 還沒連到專案，或連好之後還沒 Redeploy。
+- **上傳照片顯示 *The photo couldn't be saved*** → 多半是 Blob 建成了 Private：Vercel → Storage 刪掉它，照步驟 4 重建一個 **Public** 的，再 Redeploy。
 - **改了 `ADMIN_PASSWORD` 但登不進去** → 密碼只在第一次寫入 Demo 資料時使用；之後改環境變數不會改到已存在的帳號。
 
 ---

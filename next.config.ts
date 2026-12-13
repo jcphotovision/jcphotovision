@@ -7,7 +7,8 @@ const nextConfig: NextConfig = {
     loaderFile: "./src/lib/image-loader.ts",
   },
   experimental: {
-    serverActions: { bodySizeLimit: "2mb" },
+    // Photo uploads send a resized large + small copy (at most ~4.4 MB; Vercel caps requests at 4.5 MB).
+    serverActions: { bodySizeLimit: "4mb" },
   },
 };
 

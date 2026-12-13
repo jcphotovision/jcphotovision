@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm, ConfirmSubmitButton, SubmitButton } from "@/components/admin/action-form";
-import { ImageUrlField } from "@/components/admin/image-url-field";
+import { PhotoField } from "@/components/admin/photo-field";
 import { Card, Field, PageHeader, Toggle } from "@/components/admin/ui";
 import { prisma } from "@/lib/db";
 import { centsToInput, formatMoney } from "@/lib/money";
@@ -250,7 +250,7 @@ export default async function EditPackagePage({ params, searchParams }: { params
 
           <Card title="Display">
             <div className="space-y-5">
-              <ImageUrlField name="coverImage" label="Cover image (optional)" defaultValue={pkg?.coverImage} />
+              <PhotoField name="coverImage" label="Cover image (optional)" defaultValue={pkg?.coverImage} />
               <Toggle name="isActive" label="Available to book" hint="Switch off to pause this package temporarily" defaultChecked={pkg?.isActive ?? true} />
               <Toggle name="isFeatured" label="Feature on the home page" defaultChecked={pkg?.isFeatured ?? false} />
               <Field label="URL slug" hint="Used in /book?package=… links. Leave blank to generate.">

@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 import { revalidatePath } from "next/cache";
+import { photos } from "../../../../../prisma/photos";
 import { ActionForm, type ActionState, SubmitButton } from "@/components/admin/action-form";
-import { ImageUrlField } from "@/components/admin/image-url-field";
+import { HeroPhotoPicker, type PickerGroup, type PickerPhoto } from "@/components/admin/hero-photo-picker";
+import { PhotoField } from "@/components/admin/photo-field";
 import { Card, Field, PageHeader } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { isHeroFilter } from "@/lib/hero-filters";
+import { isPhotoUrl, PHOTO_URL_MESSAGE } from "@/lib/photo-url";
 import { getSettings } from "@/lib/settings";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -41,6 +45,16 @@ async function saveSettings(_prev: ActionState, fd: FormData): Promise<ActionSta
   } catch {
     return { ok: false, message: "Unknown timezone.", at: Date.now() };
   }
+  const heroImage = s("heroImage", 1000);
+  const aboutImage = s("aboutImage", 1000);
+  for (const [label, url] of [["Home page photo", heroImage], ["About page portrait", aboutImage]] as const) {
+    if (url && !isPhotoUrl(url)) return { ok: false, message: `${label}: ${PHOTO_URL_MESSAGE}`, at: Date.now() };
+  }
+  const percent = (k: string) => {
+    const n = Math.round(Number(fd.get(k)));
+    return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 50;
+  };
+  const heroFilter = String(fd.get("heroFilter") ?? "none");
   const businessName = s("businessName", 80);
   const email = s("email", 200);
   if (!businessName || !email) return { ok: false, message: "Studio name and email are required.", at: Date.now() };
@@ -55,8 +69,11 @@ async function saveSettings(_prev: ActionState, fd: FormData): Promise<ActionSta
       instagram: s("instagram", 60)?.replace(/^@/, "") ?? null,
       currency,
       timezone,
-      heroImage: s("heroImage", 1000),
-      aboutImage: s("aboutImage", 1000),
+      heroImage,
+      heroFocusX: percent("heroFocusX"),
+      heroFocusY: percent("heroFocusY"),
+      heroFilter: isHeroFilter(heroFilter) ? heroFilter : "none",
+      aboutImage,
       aboutText: s("aboutText", 3000),
     },
   });
@@ -64,8 +81,34 @@ async function saveSettings(_prev: ActionState, fd: FormData): Promise<ActionSta
   return { ok: true, message: "Settings saved.", at: Date.now() };
 }
 
+/** The photos the home page photo can be chosen from: each portfolio collection, then the rest of the studio's photos. */
+async function heroPhotoGroups(): Promise<PickerGroup[]> {
+  const collections = await prisma.portfolioCollection.findMany({
+    orderBy: { sortOrder: "asc" },
+    select: { title: true, coverImage: true, images: { orderBy: { sortOrder: "asc" }, select: { url: true, alt: true, width: true, height: true } } },
+  });
+  const library = new Map<string, PickerPhoto>(Object.values(photos).map((p) => [p.src, p]));
+  const seen = new Set<string>();
+  const photo = (src: string, alt?: string | null, width?: number, height?: number): PickerPhoto[] => {
+    if (seen.has(src)) return [];
+    seen.add(src);
+    const p = library.get(src);
+    return [{ src, alt: alt || p?.alt || "", width: width || p?.width || 0, height: height || p?.height || 0 }];
+  };
+  const groups = collections.map((c) => ({
+    title: c.title,
+    photos: [...photo(c.coverImage), ...c.images.flatMap((i) => photo(i.url, i.alt, i.width, i.height))],
+  }));
+  groups.push({ title: "More studio photos", photos: [...library.values()].flatMap((p) => photo(p.src)) });
+  return groups.filter((g) => g.photos.length);
+}
+
 export default async function SettingsPage() {
-  const settings = await getSettings();
+  const [settings, groups, uploads] = await Promise.all([
+    getSettings(),
+    heroPhotoGroups(),
+    prisma.upload.findMany({ orderBy: { createdAt: "desc" }, take: 200, select: { url: true, filename: true, width: true, height: true } }),
+  ]);
   return (
     <>
       <PageHeader title="Settings" description="Your studio details, as shown across the website." />
@@ -106,14 +149,20 @@ export default async function SettingsPage() {
             </Field>
           </div>
         </Card>
-        <Card title="Website imagery & story">
+        <Card title="About page">
           <div className="space-y-5">
-            <ImageUrlField name="heroImage" label="Home page hero" defaultValue={settings.heroImage} />
-            <ImageUrlField name="aboutImage" label="About page portrait" defaultValue={settings.aboutImage} />
+            <PhotoField name="aboutImage" label="About page portrait" defaultValue={settings.aboutImage} />
             <Field label="About text">
               <textarea name="aboutText" className="field" rows={6} defaultValue={settings.aboutText ?? ""} />
             </Field>
           </div>
+        </Card>
+        <Card title="Home page photo" className="lg:col-span-2">
+          <HeroPhotoPicker
+            initial={{ src: settings.heroImage, focusX: settings.heroFocusX, focusY: settings.heroFocusY, filter: settings.heroFilter }}
+            groups={groups}
+            uploads={uploads.map((u) => ({ src: u.url, alt: u.filename ?? "Uploaded photo", width: u.width, height: u.height }))}
+          />
         </Card>
         <div className="lg:col-span-2">
           <SubmitButton>Save settings</SubmitButton>

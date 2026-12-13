@@ -350,6 +350,11 @@ model BusinessSettings {
   /// Bumped when the default catalogue is installed (see prisma/upgrade.ts)
   catalogVersion      Int      @default(1)
   heroImage           String?
+  /// Home page photo focus point, in percent of the photo (used as its CSS object-position)
+  heroFocusX          Int      @default(50)
+  heroFocusY          Int      @default(50)
+  /// Home page photo filter: an id from src/lib/hero-filters.ts ("none" = the original photo)
+  heroFilter          String   @default("none")
   aboutImage          String?
   aboutText           String?
   updatedAt           DateTime @updatedAt
@@ -722,4 +727,18 @@ model CustomOffer {
   updatedAt       DateTime         @updatedAt
 
   @@index([inquiryId])
+}
+
+// ─── Uploaded photos ──────────────────────────────────────────────────
+
+/// A photo uploaded in the dashboard. Stored twice (Vercel Blob, or public/uploads in local
+/// development): the large copy at `url` and a small copy at the same name with "-sm".
+model Upload {
+  id        String   @id
+  url       String   @unique
+  filename  String?
+  width     Int
+  height    Int
+  sizeBytes Int
+  createdAt DateTime @default(now())
 }

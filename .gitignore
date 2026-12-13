@@ -20,3 +20,6 @@ npm-debug.log*
 
 # Photographer photos downloaded for review (not part of the site build)
 /photos/
+
+# Photos uploaded in the dashboard during local development
+/public/uploads/

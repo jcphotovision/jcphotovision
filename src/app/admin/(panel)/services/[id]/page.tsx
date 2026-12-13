@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowDown, ArrowUp, Copy, Eye, Pause, Play, Plus } from "lucide-react";
 import { ActionForm, ConfirmSubmitButton, SubmitButton } from "@/components/admin/action-form";
-import { ImageUrlField } from "@/components/admin/image-url-field";
+import { PhotoField } from "@/components/admin/photo-field";
 import { Badge, Card, Field, PageHeader, Toggle } from "@/components/admin/ui";
 import { WeeklyHoursFields } from "@/components/admin/weekly-hours";
 import { SERVICE_MODE, SERVICE_STATUS, durationText, resolveDeposit, saleIsLive } from "@/lib/catalog";
@@ -87,7 +87,7 @@ export default async function EditServicePage({ params }: { params: Promise<{ id
                 <textarea name="description" className="field" rows={4} defaultValue={service?.description ?? ""} placeholder="Who is this session for?" />
               </Field>
               <div className="sm:col-span-2">
-                <ImageUrlField name="coverImage" label="Cover image" defaultValue={service?.coverImage} />
+                <PhotoField name="coverImage" label="Cover image" defaultValue={service?.coverImage} />
               </div>
               <Field label="URL slug" hint="/services/your-slug — leave blank to generate from the name" className="sm:col-span-2">
                 <input name="slug" className="field" defaultValue={service?.slug ?? ""} />

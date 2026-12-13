@@ -46,6 +46,8 @@ async function main(adminEmail: string, passwordHash: string) {
       defaultDepositValue: usd(50),
       catalogVersion: CATALOG_VERSION,
       heroImage: photos.pinkHearts.src,
+      heroFocusX: 75,
+      heroFocusY: 30,
       aboutImage: photos.studioSpace.src,
       aboutText:
         "I photograph people the way they hope to be seen — honestly, softly, and with intention. Every session begins with a conversation about who you are and how you want to feel, and ends with portraits you'll want to keep for a lifetime.",
