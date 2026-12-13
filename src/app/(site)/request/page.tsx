@@ -34,7 +34,7 @@ export default async function RequestPage({ searchParams }: { searchParams: Prom
           <p className="mt-6 text-lg text-muted">{copy.lead}</p>
           {selected && (
             <Link href={`/services/${selected.slug}`} className="group mt-10 flex items-center gap-4 rounded-2xl bg-mist p-3 pr-5">
-              <span className="relative h-16 w-20 shrink-0 overflow-hidden rounded-xl bg-white">
+              <span className="relative h-16 w-20 shrink-0 overflow-hidden rounded-xl bg-surface">
                 {selected.coverImage && <Image src={selected.coverImage} alt="" fill sizes="80px" className="object-cover" />}
               </span>
               <span>

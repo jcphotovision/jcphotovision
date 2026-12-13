@@ -59,7 +59,7 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
         <div className="text-center">
           {confirmed ? (
             <>
-              <span className="animate-fade-up mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-ink text-white">
+              <span className="animate-fade-up mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary text-on-primary">
                 <Check className="h-7 w-7" />
               </span>
               <h1 className="display animate-fade-up mt-8 text-[clamp(3rem,7vw,5.5rem)] [animation-delay:120ms]">

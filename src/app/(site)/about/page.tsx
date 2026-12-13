@@ -55,7 +55,7 @@ export default async function AboutPage() {
           <div className="mt-14 grid gap-6 md:grid-cols-3">
             {PILLARS.map((p, i) => (
               <Reveal key={p.title} delay={i * 120}>
-                <div className="tile h-full bg-white p-9">
+                <div className="tile h-full bg-surface p-9">
                   <p className="display text-4xl">{p.title}</p>
                   <p className="mt-4 leading-relaxed text-muted">{p.body}</p>
                 </div>

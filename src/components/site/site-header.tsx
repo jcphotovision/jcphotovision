@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
+import { ThemeSwitcher } from "./theme-switcher";
 
 const NAV = [
   { href: "/portfolio", label: "Portfolio" },
@@ -41,7 +42,7 @@ export function SiteHeader({ businessName }: { businessName: string }) {
       <header
         className={cn(
           "fixed inset-x-0 top-0 z-50 transition-[background-color,color,border-color] duration-500",
-          transparent ? "border-b border-transparent text-white" : "glass border-b border-black/[0.06] text-ink",
+          transparent ? "border-b border-transparent text-white" : "glass border-b border-hairline text-ink",
         )}
       >
         <div className="container-x flex h-14 items-center justify-between md:h-16">
@@ -49,34 +50,38 @@ export function SiteHeader({ businessName }: { businessName: string }) {
             {businessName}
           </Link>
 
-          <nav className="hidden items-center gap-9 md:flex" aria-label="Main">
-            {NAV.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "text-[13px] font-medium tracking-wide transition-opacity hover:opacity-100",
-                  pathname.startsWith(item.href) ? "opacity-100" : "opacity-70",
-                )}
-              >
-                {item.label}
+          <div className="flex items-center gap-1 md:gap-5">
+            <nav className="hidden items-center gap-9 md:flex" aria-label="Main">
+              {NAV.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={cn(
+                    "text-[13px] font-medium tracking-wide transition-opacity hover:opacity-100",
+                    pathname.startsWith(item.href) ? "opacity-100" : "opacity-70",
+                  )}
+                >
+                  {item.label}
+                </Link>
+              ))}
+              <Link href="/book" className={cn("btn btn-sm", transparent ? "btn-light" : "btn-primary")}>
+                Book a session
               </Link>
-            ))}
-            <Link href="/book" className={cn("btn btn-sm", transparent ? "btn-light" : "btn-primary")}>
-              Book a session
-            </Link>
-          </nav>
+            </nav>
 
-          <button
-            type="button"
-            className="relative -mr-2 flex h-10 w-10 items-center justify-center md:hidden"
-            aria-label={open ? "Close menu" : "Open menu"}
-            aria-expanded={open}
-            onClick={() => setOpen((v) => !v)}
-          >
-            <span className={cn("absolute h-px w-5 bg-current transition-transform duration-500", open ? "rotate-45" : "-translate-y-[4px]")} />
-            <span className={cn("absolute h-px w-5 bg-current transition-transform duration-500", open ? "-rotate-45" : "translate-y-[4px]")} />
-          </button>
+            <ThemeSwitcher className="md:-mr-2" />
+
+            <button
+              type="button"
+              className="relative -mr-2 flex h-10 w-10 items-center justify-center md:hidden"
+              aria-label={open ? "Close menu" : "Open menu"}
+              aria-expanded={open}
+              onClick={() => setOpen((v) => !v)}
+            >
+              <span className={cn("absolute h-px w-5 bg-current transition-transform duration-500", open ? "rotate-45" : "-translate-y-[4px]")} />
+              <span className={cn("absolute h-px w-5 bg-current transition-transform duration-500", open ? "-rotate-45" : "translate-y-[4px]")} />
+            </button>
+          </div>
         </div>
       </header>
 
@@ -84,7 +89,7 @@ export function SiteHeader({ businessName }: { businessName: string }) {
           block for fixed children in Safari/WebKit, which would shrink this panel to the header's height. */}
       <div
         className={cn(
-          "fixed inset-x-0 top-14 bottom-0 z-40 overflow-y-auto overscroll-contain bg-white px-6 pt-8 pb-[max(2rem,env(safe-area-inset-bottom))] transition-[opacity,visibility] duration-500 md:hidden",
+          "fixed inset-x-0 top-14 bottom-0 z-40 overflow-y-auto overscroll-contain bg-canvas px-6 pt-8 pb-[max(2rem,env(safe-area-inset-bottom))] transition-[opacity,visibility] duration-500 md:hidden",
           open ? "visible opacity-100" : "invisible opacity-0",
         )}
       >

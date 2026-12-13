@@ -36,7 +36,7 @@ export default async function MockCheckoutPage({ params }: { params: Promise<{ p
         <p className="mb-4 text-center">
           <span className="rounded-full bg-warning-soft px-3 py-1 text-[12px] font-medium text-warning">Demo mode · simulated payment</span>
         </p>
-        <div className="rounded-3xl bg-white p-8 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.18)] md:p-10">
+        <div className="rounded-3xl bg-surface p-8 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.18)] md:p-10">
           <p className="font-serif text-2xl">{settings.businessName}</p>
           <p className="mt-6 text-[14px] text-muted">{payment.booking.packageName} — deposit</p>
           <p className="mt-1 text-5xl font-semibold tracking-tight">{formatMoney(payment.amount, payment.currency)}</p>

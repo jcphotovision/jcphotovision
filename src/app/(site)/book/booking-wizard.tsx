@@ -317,7 +317,7 @@ export function BookingWizard(props: Props) {
         <div className="mt-5 hidden gap-2 md:grid" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
           {steps.map((key, i) => (
             <button key={key} type="button" disabled={i > step || submitting} onClick={() => goTo(i)} className="group text-left disabled:cursor-default">
-              <span className={cn("block h-[3px] rounded-full transition-colors duration-500", i <= step ? "bg-ink" : "bg-hairline")} />
+              <span className={cn("block h-[3px] rounded-full transition-colors duration-500", i <= step ? "bg-primary" : "bg-hairline")} />
               <span className={cn("mt-2.5 block text-[13px] transition-colors", i === step ? "font-medium text-ink" : i < step ? "text-ink-2 group-hover:text-ink" : "text-faint")}>
                 {key === "pay" ? (needsApproval ? "Send request" : "Confirm & pay") : STEP_LABEL[key]}
               </span>
@@ -329,7 +329,7 @@ export function BookingWizard(props: Props) {
             Step {step + 1} of {steps.length} · <span className="text-ink">{STEP_LABEL[current]}</span>
           </p>
           <div className="mt-2 h-[3px] rounded-full bg-hairline">
-            <div className="h-full rounded-full bg-ink transition-all duration-500" style={{ width: `${((step + 1) / steps.length) * 100}%` }} />
+            <div className="h-full rounded-full bg-primary transition-all duration-500" style={{ width: `${((step + 1) / steps.length) * 100}%` }} />
           </div>
         </div>
       </div>
@@ -396,7 +396,7 @@ export function BookingWizard(props: Props) {
                               type="button"
                               aria-label={`Fewer ${a.name}`}
                               onClick={() => setQty((s) => (s[a.id] <= 1 ? omit(s, a.id) : { ...s, [a.id]: s[a.id] - 1 }))}
-                              className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-white"
+                              className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-surface"
                             >
                               <Minus className="h-3.5 w-3.5" />
                             </button>
@@ -406,7 +406,7 @@ export function BookingWizard(props: Props) {
                               aria-label={`More ${a.name}`}
                               disabled={q >= a.maxQuantity}
                               onClick={() => setQty((s) => ({ ...s, [a.id]: Math.min(a.maxQuantity, s[a.id] + 1) }))}
-                              className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-white disabled:opacity-30"
+                              className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-surface disabled:opacity-30"
                             >
                               <Plus className="h-3.5 w-3.5" />
                             </button>
@@ -471,7 +471,7 @@ export function BookingWizard(props: Props) {
                             onClick={() => setSlot(s)}
                             className={cn(
                               "rounded-full border px-2 py-2.5 text-[14px] whitespace-nowrap tabular-nums transition-colors",
-                              slot?.startAt === s.startAt ? "border-ink bg-ink text-white" : "border-line hover:border-ink",
+                              slot?.startAt === s.startAt ? "border-primary bg-primary text-on-primary" : "border-line hover:border-ink",
                             )}
                           >
                             {formatHhmm(s.time)}
@@ -541,7 +541,7 @@ export function BookingWizard(props: Props) {
                 <p className="rounded-2xl bg-mist p-6 text-muted">The studio will send the agreement separately.</p>
               )}
               <label className="mt-8 flex cursor-pointer items-start gap-3 text-[15px]">
-                <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-1 h-4 w-4 accent-ink" />
+                <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-1 h-4 w-4 accent-primary" />
                 <span>I have read and agree to the session agreement, including the deposit and cancellation terms.</span>
               </label>
               <div className="mt-8 grid gap-6 md:grid-cols-2">
@@ -649,7 +649,7 @@ export function BookingWizard(props: Props) {
 
       {/* Mobile bottom bar */}
       {(step > 0 || item) && (
-        <div className="glass fixed inset-x-0 bottom-0 z-40 border-t border-black/[0.06] px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
+        <div className="glass fixed inset-x-0 bottom-0 z-40 border-t border-hairline px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
           <div className="flex items-center gap-4">
             {step > 0 && (
               <button type="button" onClick={() => goTo(step - 1)} disabled={submitting} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line" aria-label="Back">
@@ -706,7 +706,7 @@ function ServiceCard({ service, fmt, onChoose }: { service: WizardService; fmt: 
       </div>
     </>
   );
-  const cls = "group flex flex-col overflow-hidden rounded-3xl border border-hairline bg-white text-left transition-all duration-300 hover:border-line hover:shadow-[0_12px_40px_-12px_rgba(0,0,0,0.15)]";
+  const cls = "group flex flex-col overflow-hidden rounded-3xl border border-hairline bg-surface text-left transition-all duration-300 hover:border-line hover:shadow-[0_12px_40px_-12px_rgba(0,0,0,0.15)]";
   if (bookable)
     return (
       <button type="button" onClick={onChoose} className={cls}>
@@ -727,8 +727,8 @@ function PackageCard({ pkg, currency, selected, onChoose }: { pkg: WizardPackage
       type="button"
       onClick={onChoose}
       className={cn(
-        "group flex flex-col overflow-hidden rounded-3xl border bg-white text-left transition-all duration-300",
-        selected ? "border-ink ring-1 ring-ink" : "border-hairline hover:border-line hover:shadow-[0_12px_40px_-12px_rgba(0,0,0,0.15)]",
+        "group flex flex-col overflow-hidden rounded-3xl border bg-surface text-left transition-all duration-300",
+        selected ? "border-primary ring-1 ring-primary" : "border-hairline hover:border-line hover:shadow-[0_12px_40px_-12px_rgba(0,0,0,0.15)]",
       )}
     >
       {cover && (
@@ -740,7 +740,7 @@ function PackageCard({ pkg, currency, selected, onChoose }: { pkg: WizardPackage
         <div className="flex items-start justify-between gap-3">
           <span className="display text-[1.75rem] leading-tight">{pkg.name}</span>
           {selected && (
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ink text-white">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary">
               <Check className="h-4 w-4" />
             </span>
           )}
@@ -848,7 +848,7 @@ function QuestionInput({ type, options, value, onChange }: { type: string; optio
             key={o}
             type="button"
             onClick={() => onChange(value === o ? "" : o)}
-            className={cn("rounded-full border px-4 py-2 text-[14px] transition-colors", value === o ? "border-ink bg-ink text-white" : "border-line hover:border-ink")}
+            className={cn("rounded-full border px-4 py-2 text-[14px] transition-colors", value === o ? "border-primary bg-primary text-on-primary" : "border-line hover:border-ink")}
             aria-pressed={value === o}
           >
             {o}
@@ -960,7 +960,7 @@ function Summary({
             <span>{fmt(quote.total)}</span>
           </div>
         </div>
-        <div className="mt-5 rounded-2xl bg-white p-4">
+        <div className="mt-5 rounded-2xl bg-surface p-4">
           <div className="flex items-baseline justify-between">
             <span className="text-[14px]">{needsApproval ? "Due once approved" : "Due today"}</span>
             <span className="text-xl font-semibold">{fmt(quote.deposit)}</span>
@@ -1040,13 +1040,13 @@ function Calendar({
                 onClick={() => onSelect(key)}
                 className={cn(
                   "relative flex aspect-square w-full max-w-11 items-center justify-center rounded-full text-[15px] tabular-nums transition-colors",
-                  isSel ? "bg-ink font-semibold text-white" : open ? "font-semibold text-ink hover:bg-mist" : "text-line",
+                  isSel ? "bg-primary font-semibold text-on-primary" : open ? "font-semibold text-ink hover:bg-mist" : "text-line",
                 )}
                 aria-label={`${formatDateKey(key)}${open ? "" : " — unavailable"}`}
                 aria-pressed={isSel}
               >
                 {i + 1}
-                {key === today && <span className={cn("absolute bottom-1.5 h-1 w-1 rounded-full", isSel ? "bg-white" : "bg-gold")} />}
+                {key === today && <span className={cn("absolute bottom-1.5 h-1 w-1 rounded-full", isSel ? "bg-on-primary" : "bg-gold")} />}
               </button>
             </div>
           );

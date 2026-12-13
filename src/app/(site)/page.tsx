@@ -130,7 +130,7 @@ export default async function HomePage() {
           <div className="grid gap-5 md:grid-cols-2">
             {categories.map((c, i) => (
               <Reveal key={c.id} delay={(i % 2) * 120}>
-                <div className="tile group flex h-full flex-col bg-white">
+                <div className="tile group flex h-full flex-col bg-surface">
                   <div className="px-8 pt-10 text-center md:px-12 md:pt-12">
                     <h3 className="display text-4xl md:text-5xl">{c.name}</h3>
                     <p className="mt-2 text-lg text-ink-2">{c.tagline}</p>
@@ -219,7 +219,7 @@ export default async function HomePage() {
       )}
 
       {/* ─── Testimonials ─────────────────────────────────────── */}
-      <section className="bg-ink py-28 text-white md:py-36">
+      <section className="bg-inverse py-28 text-white md:py-36">
         <div className="container-x">
           <Reveal className="text-center">
             <p className="eyebrow text-white/50">Kind words</p>

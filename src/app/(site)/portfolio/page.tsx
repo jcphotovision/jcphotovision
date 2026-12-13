@@ -46,7 +46,7 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
                 scroll={false}
                 className={cn(
                   "shrink-0 rounded-full px-5 py-2 text-[14px] transition-colors",
-                  active ? "bg-ink text-white" : "bg-mist text-ink-2 hover:bg-hairline",
+                  active ? "bg-primary text-on-primary" : "bg-mist text-ink-2 hover:bg-hairline",
                 )}
               >
                 {c.name}

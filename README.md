@@ -17,6 +17,7 @@ npm run dev                     # http://localhost:3000 — dashboard at /admin
 - `npm run db:upgrade` moves a database seeded before December 2026 onto the current service catalogue (deploys run it automatically; it does nothing once done).
 - Payments run in simulated mode (`PAYMENT_PROVIDER=mock`) until Stripe test keys are added.
 - Emails (inquiry auto-replies, booking confirmations, receipts) are saved for preview at `/admin/emails` until `RESEND_API_KEY` and `EMAIL_FROM` are set.
+- Colour themes: the public site has 8 palettes (Onyx is the default), defined as `[data-theme]` blocks in `src/app/globals.css` and listed in `src/lib/themes.ts`. A temporary palette button in the header switches them; `?theme=noir-gold` (or any theme id) on a link opens the site in that theme. The dashboard always uses Classic.
 - All imagery is the studio's own photography, taken from its Booksy portfolio: web-sized copies live in `public/photos` (a large and a small `-sm` WebP of each) and are listed in `prisma/photos.ts`; `prisma/portfolio.ts` sets up the default portfolio collections.
 
 - Deploying a free demo to Vercel (Neon + Resend): [docs/DEPLOY.md](docs/DEPLOY.md).

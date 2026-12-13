@@ -80,7 +80,7 @@ export default async function ServicesPage() {
       </section>
 
       {addOns.length > 0 && (
-        <section id="add-ons" className="scroll-mt-28 bg-ink text-white">
+        <section id="add-ons" className="scroll-mt-28 bg-inverse text-white">
           <div className="container-x py-24 md:py-32">
             <Reveal className="mb-14 max-w-2xl">
               <p className="eyebrow text-white/50">Add-ons</p>

@@ -58,7 +58,7 @@ export default async function ServicePage({ params, searchParams }: Props) {
   return (
     <>
       {isPreview && admin && (
-        <div className="fixed inset-x-0 bottom-0 z-50 flex items-center justify-center gap-2 bg-ink px-4 py-3 text-[13px] text-white">
+        <div className="fixed inset-x-0 bottom-0 z-50 flex items-center justify-center gap-2 bg-inverse px-4 py-3 text-[13px] text-white">
           <Eye className="h-4 w-4" /> Preview — this service is <strong>{SERVICE_STATUS[service.status].label}</strong>. {SERVICE_STATUS[service.status].hint}.
           <Link href={`/admin/services/${service.id}`} className="ml-2 underline underline-offset-2">
             Back to editor
@@ -95,7 +95,7 @@ export default async function ServicePage({ params, searchParams }: Props) {
             <div className="mt-10 grid gap-6 lg:grid-cols-3">
               {service.packages.map((p, i) => (
                 <Reveal key={p.id} delay={i * 100}>
-                  <article id={p.slug} className="tile flex h-full scroll-mt-28 flex-col bg-white">
+                  <article id={p.slug} className="tile flex h-full scroll-mt-28 flex-col bg-surface">
                     {p.coverImage && (
                       <div className="relative aspect-[4/3] overflow-hidden">
                         <Image src={p.coverImage} alt={p.name} fill sizes="(min-width:1024px) 33vw, 100vw" className="object-cover object-[50%_30%]" />
@@ -141,14 +141,14 @@ export default async function ServicePage({ params, searchParams }: Props) {
 
       {service.requests.length > 0 && (
         <section className="container-x py-20 md:py-24">
-          <div className="grid gap-8 rounded-[28px] bg-ink p-8 text-white md:grid-cols-[1.4fr_1fr] md:items-center md:p-12">
+          <div className="grid gap-8 rounded-[28px] bg-inverse p-8 text-white md:grid-cols-[1.4fr_1fr] md:items-center md:p-12">
             <div>
               <h2 className="display text-4xl md:text-5xl">{cta.title}</h2>
               <p className="mt-3 text-white/65">{cta.body}</p>
             </div>
             <div className="flex flex-col gap-3 md:items-end">
               {service.requests.map((r) => (
-                <Link key={r.type} href={`/request?type=${r.type}&service=${service.slug}`} className="btn btn-lg bg-white text-ink hover:bg-white/90">
+                <Link key={r.type} href={`/request?type=${r.type}&service=${service.slug}`} className="btn btn-lg btn-light">
                   {r.label}
                 </Link>
               ))}
