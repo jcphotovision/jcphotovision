@@ -1,76 +1,94 @@
 "use server";
 
-import { createHash } from "crypto";
-import { headers } from "next/headers";
 import { z } from "zod";
 import { isSlotAvailable } from "@/lib/availability";
-import { buildContractVars, renderContract } from "@/lib/contract";
+import { defaultContractTemplate, loadBookablePackage, persistBooking, startCheckout } from "@/lib/booking-create";
+import { type Answers, type QuestionnaireForm, effectivePrice, missingAnswer } from "@/lib/catalog";
 import { prisma } from "@/lib/db";
+import { checkDiscountCode } from "@/lib/discounts";
+import { notifyBookingConfirmed, notifyBookingRequested } from "@/lib/email/notifications";
 import { getPaymentProvider, providerByName } from "@/lib/payments";
 import { computeQuote } from "@/lib/pricing";
 import { clientIp, consumeRateLimit } from "@/lib/rate-limit";
-import { generateReference } from "@/lib/reference";
 import { getSettings } from "@/lib/settings";
-import { appUrl } from "@/lib/utils";
+
+const clientSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  email: z.email().max(200),
+  phone: z.string().trim().max(40).optional(),
+});
+const agreementSchema = z.object({
+  agreed: z.literal(true),
+  signedName: z.string().trim().min(2).max(120),
+  signatureData: z.string().startsWith("data:image/png;base64,").max(600_000),
+});
+const answersSchema = z.record(z.string(), z.record(z.string(), z.string().max(2000))).default({});
 
 const bookingSchema = z.object({
   packageId: z.string().min(1),
   addOns: z.array(z.object({ id: z.string(), quantity: z.number().int().min(1).max(100) })).max(30),
   startAt: z.iso.datetime(),
-  client: z.object({
-    name: z.string().trim().min(2).max(120),
-    email: z.email().max(200),
-    phone: z.string().trim().max(40).optional(),
-  }),
+  client: clientSchema,
   location: z.string().trim().max(200).optional(),
   notes: z.string().trim().max(2000).optional(),
-  agreement: z.object({
-    agreed: z.literal(true),
-    signedName: z.string().trim().min(2).max(120),
-    signatureData: z.string().startsWith("data:image/png;base64,").max(600_000),
-  }),
+  discountCode: z.string().trim().max(40).optional(),
+  answers: answersSchema,
+  agreement: agreementSchema,
+});
+
+const offerBookingSchema = z.object({
+  token: z.string().min(10).max(100),
+  startAt: z.iso.datetime(),
+  client: clientSchema,
+  location: z.string().trim().max(200).optional(),
+  notes: z.string().trim().max(2000).optional(),
+  agreement: agreementSchema,
 });
 
 export type BookingInput = z.input<typeof bookingSchema>;
-export type BookingResult = { ok: true; url: string } | { ok: false; error: string; code?: "SLOT_TAKEN" | "INVALID" };
+export type OfferBookingInput = z.input<typeof offerBookingSchema>;
+export type BookingResult = { ok: true; url: string } | { ok: false; error: string; code?: "SLOT_TAKEN" | "INVALID" | "DISCOUNT" };
 
-async function uniqueReference() {
-  for (let i = 0; i < 5; i++) {
-    const ref = generateReference();
-    if (!(await prisma.booking.findUnique({ where: { reference: ref }, select: { id: true } }))) return ref;
+const SLOT_TAKEN = "Sorry — that time was just booked. Please choose another time.";
+
+/** Answers in the shape stored on the booking: one entry per questionnaire, label + answer. */
+function collectResponses(forms: QuestionnaireForm[], answers: Answers) {
+  return forms.map((f) => ({
+    questionnaireId: f.id,
+    title: f.name,
+    answers: f.questions.map((q) => ({ label: q.label, answer: answers[f.id]?.[q.id]?.trim() ?? "" })),
+  }));
+}
+
+/** After the booking exists: send the client to payment, or straight to the confirmation page. */
+async function finish(booking: { id: string; reference: string; status: string; payments: { id: string }[] }): Promise<BookingResult> {
+  const confirmation = `/book/confirmation/${booking.reference}`;
+  if (booking.status === "REQUESTED") {
+    await notifyBookingRequested(booking.id);
+    return { ok: true, url: confirmation };
   }
-  throw new Error("Could not allocate a booking reference");
+  if (booking.status === "CONFIRMED") {
+    await notifyBookingConfirmed(booking.id);
+    return { ok: true, url: confirmation };
+  }
+  try {
+    return { ok: true, url: await startCheckout(booking.payments[0].id) };
+  } catch (err) {
+    console.error("[booking] checkout failed", err);
+    return { ok: false, error: "We couldn't start the payment just now. Your time is held for a few minutes — please try again." };
+  }
 }
 
-async function requestMeta() {
-  const h = await headers();
-  return {
-    ip: h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || null,
-    userAgent: h.get("user-agent")?.slice(0, 400) || null,
-  };
-}
-
-async function startCheckout(paymentId: string) {
-  const payment = await prisma.payment.findUniqueOrThrow({
-    where: { id: paymentId },
-    include: { booking: { include: { client: true } } },
-  });
-  const booking = payment.booking!;
+/** Check a discount code from the wizard before the client commits. */
+export async function previewDiscount(packageId: string, code: string): Promise<{ ok: true; type: "PERCENT" | "FIXED"; value: number; label: string } | { ok: false; error: string }> {
+  if (!(await consumeRateLimit(`discount:${await clientIp()}`, 20, 10 * 60 * 1000))) {
+    return { ok: false, error: "Too many attempts. Please wait a few minutes." };
+  }
+  const pkg = await prisma.package.findUnique({ where: { id: packageId }, select: { id: true, categoryId: true } });
+  if (!pkg) return { ok: false, error: "This session is no longer available." };
   const settings = await getSettings();
-  const provider = getPaymentProvider();
-  const checkout = await provider.createCheckout({
-    paymentId: payment.id,
-    amount: payment.amount,
-    currency: payment.currency,
-    description: `${booking.packageName} — deposit (${booking.reference})`,
-    customerEmail: booking.client.email,
-    successUrl: appUrl(`/book/confirmation/${booking.reference}?session_id={CHECKOUT_SESSION_ID}`),
-    cancelUrl: appUrl(`/book/confirmation/${booking.reference}?cancelled=1`),
-    expiresInMinutes: settings.holdMinutes,
-    metadata: { bookingId: booking.id, reference: booking.reference },
-  });
-  await prisma.payment.update({ where: { id: payment.id }, data: { providerRef: checkout.providerRef, provider: provider.name } });
-  return checkout.url;
+  const res = await checkDiscountCode(code, { serviceId: pkg.categoryId, packageId: pkg.id }, settings.currency);
+  return res.ok ? { ok: true, ...res.discount } : res;
 }
 
 export async function createBooking(input: BookingInput): Promise<BookingResult> {
@@ -82,123 +100,108 @@ export async function createBooking(input: BookingInput): Promise<BookingResult>
   }
 
   const settings = await getSettings();
-  const pkg = await prisma.package.findFirst({
-    where: { id: data.packageId, isActive: true },
-    include: { addOns: { where: { isActive: true } } },
-  });
-  if (!pkg) return { ok: false, code: "INVALID", error: "This session is no longer available." };
+  const loaded = await loadBookablePackage(data.packageId, settings);
+  if (!loaded) return { ok: false, code: "INVALID", error: "This session is no longer available." };
+  const { pkg, service, addOns, questionnaires, template, deposit, bookingMode } = loaded;
+
+  const missing = missingAnswer(questionnaires, data.answers);
+  if (missing) return { ok: false, code: "INVALID", error: `Please answer “${missing.question}”.` };
+
+  let discount = null;
+  let discountCodeId: string | null = null;
+  if (data.discountCode) {
+    const check = await checkDiscountCode(data.discountCode, { serviceId: service.id, packageId: pkg.id }, settings.currency);
+    if (!check.ok) return { ok: false, code: "DISCOUNT", error: check.error };
+    discount = check.discount;
+    discountCodeId = check.id;
+  }
 
   const startAt = new Date(data.startAt);
-  if (!(await isSlotAvailable(startAt, pkg.durationMinutes))) {
-    return { ok: false, code: "SLOT_TAKEN", error: "Sorry — that time was just booked. Please choose another time." };
+  if (!(await isSlotAvailable(startAt, pkg.durationMinutes, { serviceId: service.id }))) {
+    return { ok: false, code: "SLOT_TAKEN", error: SLOT_TAKEN };
   }
 
-  const quote = computeQuote(pkg, pkg.addOns, data.addOns);
-  const template =
-    (await prisma.contractTemplate.findFirst({ where: { isDefault: true } })) ??
-    (await prisma.contractTemplate.findFirst({ orderBy: { createdAt: "asc" } }));
-  const email = data.client.email.toLowerCase();
-  const signedOn = new Date();
-  const body = template
-    ? renderContract(
-        template.body,
-        buildContractVars({
-          businessName: settings.businessName,
-          clientName: data.client.name,
-          clientEmail: email,
-          packageName: pkg.name,
-          durationMinutes: pkg.durationMinutes,
-          startAt,
-          timezone: settings.timezone,
-          currency: settings.currency,
-          location: data.location,
-          lines: quote.lines,
-          total: quote.total,
-          deposit: quote.deposit,
-          signedOn,
-        }),
-      )
-    : "";
-  const meta = await requestMeta();
-  const reference = await uniqueReference();
-  const provider = getPaymentProvider();
+  const quote = computeQuote({ price: effectivePrice(pkg), ...deposit }, addOns, data.addOns, discount);
+  const status = bookingMode === "APPROVAL" ? "REQUESTED" : quote.deposit > 0 ? "PENDING_PAYMENT" : "CONFIRMED";
 
-  const booking = await prisma.$transaction(async (tx) => {
-    const client = await tx.client.upsert({
-      where: { email },
-      update: {},
-      create: { email, name: data.client.name, phone: data.client.phone || null },
-    });
-    return tx.booking.create({
-      data: {
-        reference,
-        clientId: client.id,
-        packageId: pkg.id,
-        status: "PENDING_PAYMENT",
-        startAt,
-        endAt: new Date(startAt.getTime() + pkg.durationMinutes * 60_000),
-        location: data.location || null,
-        notes: data.notes || null,
-        packageName: pkg.name,
-        packagePrice: quote.packagePrice,
-        addOnsTotal: quote.addOnsTotal,
-        total: quote.total,
-        depositAmount: quote.deposit,
-        currency: settings.currency,
-        holdExpiresAt: new Date(Date.now() + settings.holdMinutes * 60_000),
-        addOns: {
-          create: quote.lines.map((l) => ({ addOnId: l.addOnId, name: l.name, unitPrice: l.unitPrice, quantity: l.quantity, total: l.total })),
-        },
-        contract: {
-          create: {
-            templateId: template?.id,
-            title: template?.name ?? "Session Agreement",
-            body,
-            bodyHash: createHash("sha256").update(body).digest("hex"),
-            status: "SIGNED",
-            signedName: data.agreement.signedName,
-            signatureData: data.agreement.signatureData,
-            signedAt: signedOn,
-            signerIp: meta.ip,
-            signerUserAgent: meta.userAgent,
-          },
-        },
-        payments: {
-          create: {
-            amount: quote.deposit,
-            currency: settings.currency,
-            type: "DEPOSIT",
-            method: "CARD",
-            provider: provider.name,
-            clientId: client.id,
-            status: "PENDING",
-          },
-        },
-      },
-      include: { payments: true },
-    });
+  const booking = await persistBooking({
+    settings,
+    client: data.client,
+    service: { id: service.id, name: service.name },
+    packageId: pkg.id,
+    title: `${service.name} — ${pkg.name}`,
+    durationMinutes: pkg.durationMinutes,
+    durationLabel: pkg.durationLabel,
+    startAt,
+    location: data.location,
+    notes: data.notes,
+    quote,
+    discountCodeId,
+    status,
+    template,
+    agreement: data.agreement,
+    responses: collectResponses(questionnaires, data.answers),
   });
-
-  try {
-    const url = await startCheckout(booking.payments[0].id);
-    return { ok: true, url };
-  } catch (err) {
-    console.error("[booking] checkout failed", err);
-    return { ok: false, error: "We couldn't start the payment just now. Your time is held for a few minutes — please try again." };
-  }
+  return finish(booking);
 }
 
-/** Start a fresh checkout for a pending booking (after a cancelled or abandoned payment). */
+/** Book a custom offer (quote, collaboration…) at the price the studio set. */
+export async function createOfferBooking(input: OfferBookingInput): Promise<BookingResult> {
+  const parsed = offerBookingSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, code: "INVALID", error: "Some details are missing or invalid. Please review and try again." };
+  const data = parsed.data;
+  if (!(await consumeRateLimit(`booking:${await clientIp()}`, 10, 60 * 60 * 1000))) {
+    return { ok: false, error: "Too many booking attempts from your connection. Please try again later or contact the studio." };
+  }
+
+  const offer = await prisma.customOffer.findUnique({
+    where: { token: data.token },
+    include: { service: { include: { contractTemplate: true } } },
+  });
+  if (!offer || offer.status !== "SENT" || offer.bookingId) return { ok: false, code: "INVALID", error: "This offer is no longer available." };
+  if (offer.expiresAt && offer.expiresAt <= new Date()) return { ok: false, code: "INVALID", error: "This offer has expired. Please contact the studio." };
+
+  const settings = await getSettings();
+  const startAt = new Date(data.startAt);
+  if (!(await isSlotAvailable(startAt, offer.durationMinutes, { serviceId: offer.serviceId }))) {
+    return { ok: false, code: "SLOT_TAKEN", error: SLOT_TAKEN };
+  }
+
+  const quote = computeQuote({ price: offer.price, depositType: offer.depositType, depositValue: offer.depositValue }, [], []);
+  const booking = await persistBooking({
+    settings,
+    client: data.client,
+    service: offer.service ? { id: offer.service.id, name: offer.service.name } : null,
+    packageId: null,
+    title: offer.title,
+    durationMinutes: offer.durationMinutes,
+    durationLabel: offer.durationLabel,
+    startAt,
+    location: data.location,
+    notes: data.notes,
+    quote,
+    status: quote.deposit > 0 ? "PENDING_PAYMENT" : "CONFIRMED",
+    template: offer.service?.contractTemplate ?? (await defaultContractTemplate()),
+    agreement: data.agreement,
+    responses: [],
+    offerId: offer.id,
+  });
+  return finish(booking);
+}
+
+/** Start a fresh checkout for a pending booking (after a cancelled or abandoned payment, or once a request is approved). */
 export async function retryDepositPayment(reference: string): Promise<BookingResult> {
   const booking = await prisma.booking.findUnique({
     where: { reference },
-    include: { payments: { where: { status: "PENDING" } }, package: true },
+    include: { payments: { where: { status: "PENDING" } } },
   });
   if (!booking || booking.status !== "PENDING_PAYMENT") return { ok: false, error: "This booking can no longer be paid online." };
 
   const settings = await getSettings();
-  const holdValid = booking.holdExpiresAt && booking.holdExpiresAt > new Date();
-  if (!holdValid && !(await isSlotAvailable(booking.startAt, booking.package.durationMinutes, booking.id))) {
+  const now = Date.now();
+  const holdValid = booking.holdExpiresAt && booking.holdExpiresAt.getTime() > now;
+  const minutes = Math.round((booking.endAt.getTime() - booking.startAt.getTime()) / 60_000);
+  if (!holdValid && !(await isSlotAvailable(booking.startAt, minutes, { serviceId: booking.serviceId, excludeBookingId: booking.id }))) {
     return { ok: false, code: "SLOT_TAKEN", error: "Sorry — this time has since been booked by someone else. Please choose a new time." };
   }
 
@@ -219,11 +222,11 @@ export async function retryDepositPayment(reference: string): Promise<BookingRes
     await prisma.payment.update({ where: { id: p.id }, data: { status: "FAILED" } });
   }
 
+  // Keep a longer hold (e.g. after the studio approved a request) instead of shortening it.
+  const checkoutHold = now + settings.holdMinutes * 60_000;
+  const holdUntil = new Date(Math.max(checkoutHold, booking.holdExpiresAt?.getTime() ?? 0));
   const payment = await prisma.$transaction(async (tx) => {
-    await tx.booking.update({
-      where: { id: booking.id },
-      data: { holdExpiresAt: new Date(Date.now() + settings.holdMinutes * 60_000) },
-    });
+    await tx.booking.update({ where: { id: booking.id }, data: { holdExpiresAt: holdUntil } });
     return tx.payment.create({
       data: {
         bookingId: booking.id,

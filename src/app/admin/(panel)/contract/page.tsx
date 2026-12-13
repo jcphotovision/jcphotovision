@@ -1,54 +1,51 @@
 import type { Metadata } from "next";
-import { revalidatePath } from "next/cache";
-import { ActionForm, type ActionState, SubmitButton } from "@/components/admin/action-form";
-import { Card, Field, PageHeader } from "@/components/admin/ui";
-import { requireAdmin } from "@/lib/auth";
-import { CONTRACT_PLACEHOLDERS } from "@/lib/contract";
+import Link from "next/link";
+import { Plus } from "lucide-react";
+import { Badge, Card, PageHeader } from "@/components/admin/ui";
 import { prisma } from "@/lib/db";
+import { getSettings } from "@/lib/settings";
+import { formatDate } from "@/lib/time";
 
-export const metadata: Metadata = { title: "Contract" };
+export const metadata: Metadata = { title: "Contracts" };
 
-async function saveTemplate(_prev: ActionState, fd: FormData): Promise<ActionState> {
-  "use server";
-  await requireAdmin();
-  const name = String(fd.get("name") ?? "").trim().slice(0, 120);
-  const body = String(fd.get("body") ?? "").slice(0, 50_000);
-  if (!name || body.trim().length < 50) return { ok: false, message: "The agreement needs a name and some content.", at: Date.now() };
-  const existing = await prisma.contractTemplate.findFirst({ where: { isDefault: true } });
-  if (existing) await prisma.contractTemplate.update({ where: { id: existing.id }, data: { name, body } });
-  else await prisma.contractTemplate.create({ data: { name, body, isDefault: true } });
-  revalidatePath("/admin/contract");
-  return { ok: true, message: "Agreement saved. New bookings will use this version — signed contracts never change.", at: Date.now() };
-}
-
-export default async function ContractPage() {
-  const template = await prisma.contractTemplate.findFirst({ where: { isDefault: true } });
-
+export default async function ContractsPage() {
+  const [settings, templates] = await Promise.all([
+    getSettings(),
+    prisma.contractTemplate.findMany({
+      orderBy: [{ isDefault: "desc" }, { name: "asc" }],
+      include: { _count: { select: { services: true, packages: true, contracts: true } } },
+    }),
+  ]);
   return (
     <>
-      <PageHeader title="Session agreement" description="Clients read and sign this during booking. Each signed copy is stored permanently with the booking." />
-      <ActionForm action={saveTemplate} className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
-        <Card>
-          <Field label="Agreement title">
-            <input name="name" className="field" defaultValue={template?.name ?? "Session Agreement"} />
-          </Field>
-          <Field label="Agreement text" className="mt-5" hint='Formatting: start a line with "## " for a heading and "- " for a bullet point. Leave a blank line between paragraphs.'>
-            <textarea name="body" className="field min-h-[60vh] font-mono text-[13px] leading-relaxed" defaultValue={template?.body ?? ""} />
-          </Field>
-          <SubmitButton className="mt-5">Save agreement</SubmitButton>
-        </Card>
-        <Card title="Placeholders">
-          <p className="text-[13px] text-muted">These are filled in automatically for each client.</p>
-          <ul className="mt-4 space-y-2.5">
-            {CONTRACT_PLACEHOLDERS.map((p) => (
-              <li key={p.key} className="flex items-center justify-between gap-3 text-[13px]">
-                <code className="rounded-md bg-mist px-1.5 py-0.5 text-[12px]">{`{{${p.key}}}`}</code>
-                <span className="text-right text-muted">{p.label}</span>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      </ActionForm>
+      <PageHeader
+        title="Contracts"
+        description="Clients read and sign an agreement while booking. Assign a different one to any service or package; everything else uses the default."
+        actions={
+          <Link href="/admin/contract/new" className="btn btn-primary btn-sm">
+            <Plus className="h-4 w-4" /> New agreement
+          </Link>
+        }
+      />
+      <Card padded={false}>
+        <ul className="divide-y divide-hairline">
+          {templates.map((t) => (
+            <li key={t.id}>
+              <Link href={`/admin/contract/${t.id}`} className="flex items-center gap-4 px-6 py-4 hover:bg-mist/60">
+                <div className="min-w-0 flex-1">
+                  <p className="flex flex-wrap items-center gap-2 font-medium">
+                    {t.name}
+                    {t.isDefault && <Badge tone="ink">Default</Badge>}
+                  </p>
+                  <p className="mt-0.5 text-[13px] text-muted">
+                    {t.isDefault ? "Used by every service without its own agreement" : `Assigned to ${t._count.services} service${t._count.services === 1 ? "" : "s"} and ${t._count.packages} package${t._count.packages === 1 ? "" : "s"}`} · {t._count.contracts} signed · updated {formatDate(t.updatedAt, settings.timezone, "medium")}
+                  </p>
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Card>
     </>
   );
 }

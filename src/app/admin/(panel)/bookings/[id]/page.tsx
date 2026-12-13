@@ -8,8 +8,9 @@ import { ContractBody } from "@/components/contract-body";
 import { prisma } from "@/lib/db";
 import { centsToInput, formatMoney } from "@/lib/money";
 import { getSettings } from "@/lib/settings";
-import { formatDate, formatDuration, formatTime, tzShortName } from "@/lib/time";
-import { recordPayment, saveInternalNotes, setBookingStatus, voidPayment } from "../actions";
+import { durationText } from "@/lib/catalog";
+import { formatDate, formatTime, tzShortName } from "@/lib/time";
+import { approveBooking, declineBooking, recordPayment, saveInternalNotes, setBookingStatus, voidPayment } from "../actions";
 
 export const metadata: Metadata = { title: "Booking" };
 
@@ -21,7 +22,9 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
     where: { id },
     include: {
       client: { include: { _count: { select: { bookings: true } } } },
-      package: { select: { durationMinutes: true, slug: true } },
+      package: { select: { durationLabel: true, slug: true } },
+      offer: { select: { durationLabel: true, inquiryId: true } },
+      responses: { orderBy: { createdAt: "asc" } },
       addOns: true,
       payments: { orderBy: { createdAt: "asc" } },
       contract: true,
@@ -31,7 +34,7 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
   const [settings, emails] = await Promise.all([
     getSettings(),
     prisma.emailLog.findMany({
-      where: { bookingId: id, kind: { in: ["booking_confirmed", "payment_receipt"] } },
+      where: { bookingId: id, kind: { in: ["booking_confirmed", "payment_receipt", "booking_requested", "booking_approved", "booking_declined"] } },
       orderBy: { createdAt: "desc" },
       select: { id: true, subject: true, status: true, createdAt: true },
     }),
@@ -42,6 +45,10 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
   const expired = booking.status === "PENDING_PAYMENT" && !!booking.holdExpiresAt && booking.holdExpiresAt < new Date();
   const isPast = booking.startAt < new Date();
 
+  const duration = durationText({
+    durationMinutes: Math.round((booking.endAt.getTime() - booking.startAt.getTime()) / 60_000),
+    durationLabel: booking.package?.durationLabel ?? booking.offer?.durationLabel,
+  });
   const statusAction = (status: "CONFIRMED" | "COMPLETED" | "CANCELLED") => setBookingStatus.bind(null, booking.id, status);
 
   return (
@@ -57,6 +64,11 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
         }
         actions={
           <>
+            {booking.status === "REQUESTED" && (
+              <form action={approveBooking.bind(null, booking.id)}>
+                <button className="btn btn-primary btn-sm">{booking.depositAmount > 0 ? "Approve & request deposit" : "Approve & confirm"}</button>
+              </form>
+            )}
             {booking.status === "PENDING_PAYMENT" && (
               <form action={statusAction("CONFIRMED")}>
                 <button className="btn btn-outline btn-sm">Confirm without deposit</button>
@@ -81,6 +93,40 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
         }
       />
 
+      {booking.status === "REQUESTED" && (
+        <div className="mb-6 rounded-2xl bg-gold-soft/60 p-5 text-[14px] ring-1 ring-gold/20">
+          <p className="font-medium">This client is waiting for your approval.</p>
+          <p className="mt-1 text-ink-2">
+            The time is held until you decide.{" "}
+            {booking.depositAmount > 0
+              ? `Approving emails them a link to pay the ${fmt(booking.depositAmount)} deposit within ${settings.approvalPaymentHours} hours.`
+              : "No deposit is due, so approving confirms the session straight away."}
+          </p>
+          <details className="mt-4">
+            <summary className="cursor-pointer text-[14px] font-medium text-danger select-none">Decline this request…</summary>
+            <ActionForm action={declineBooking} className="mt-3 max-w-xl">
+              <input type="hidden" name="bookingId" value={booking.id} />
+              <Field label="Message to the client (optional)">
+                <textarea name="reason" className="field" rows={3} placeholder="e.g. I'm fully booked that weekend — would the following Saturday work?" />
+              </Field>
+              <label className="mt-3 flex items-center gap-2.5 text-[14px] text-ink-2">
+                <input type="checkbox" name="notify" defaultChecked className="h-4 w-4 accent-[#1d1d1f]" />
+                Email {booking.client.email}
+              </label>
+              <ConfirmSubmitButton className="btn btn-outline btn-sm mt-3 text-danger" pendingLabel="Declining…" message="Decline this request? The time becomes available again.">
+                Decline request
+              </ConfirmSubmitButton>
+            </ActionForm>
+          </details>
+        </div>
+      )}
+      {booking.status === "DECLINED" && booking.declineReason && (
+        <div className="mb-6 rounded-2xl bg-mist p-5 text-[14px]">
+          <p className="font-medium">Declined</p>
+          <p className="mt-1 whitespace-pre-line text-ink-2">{booking.declineReason}</p>
+        </div>
+      )}
+
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-6">
           <Card title="Session">
@@ -98,7 +144,7 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
               <div>
                 <dt className="text-muted">Package</dt>
                 <dd className="mt-0.5 font-medium">
-                  {booking.packageName} · {formatDuration(booking.package.durationMinutes)}
+                  {booking.packageName} · {duration}
                 </dd>
               </div>
               <div>
@@ -129,6 +175,12 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
                   <span className="tabular-nums">{fmt(a.total)}</span>
                 </div>
               ))}
+              {booking.discountAmount > 0 && (
+                <div className="flex justify-between text-gold">
+                  <span>Discount{booking.discountLabel ? ` · ${booking.discountLabel}` : ""}</span>
+                  <span className="tabular-nums">−{fmt(booking.discountAmount)}</span>
+                </div>
+              )}
               <div className="flex justify-between border-t border-hairline pt-3 font-semibold">
                 <span>Total</span>
                 <span className="tabular-nums">{fmt(booking.total)}</span>
@@ -226,6 +278,19 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
             )}
           </Card>
 
+          {booking.responses.map((r) => (
+            <Card key={r.id} title={r.title}>
+              <dl className="space-y-4 text-[14px]">
+                {(Array.isArray(r.answers) ? (r.answers as { label: string; answer: string }[]) : []).map((a, i) => (
+                  <div key={i}>
+                    <dt className="text-muted">{a.label}</dt>
+                    <dd className="mt-0.5 whitespace-pre-line">{a.answer || <span className="text-faint">—</span>}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Card>
+          ))}
+
           {booking.contract && (
             <Card title="Signed agreement" action={<Badge tone={booking.contract.status === "SIGNED" ? "success" : "neutral"}>{booking.contract.status.toLowerCase()}</Badge>}>
               <details>
@@ -274,7 +339,7 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
 
           <Card title="Emails to client" action={<Link href="/admin/emails" className="text-[13px] text-muted hover:text-ink">All emails</Link>}>
             {emails.length === 0 ? (
-              <p className="text-[14px] text-muted">No confirmation or receipt sent yet.</p>
+              <p className="text-[14px] text-muted">No emails sent for this booking yet.</p>
             ) : (
               <ul className="space-y-3">
                 {emails.map((e) => (
@@ -302,9 +367,21 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
           <Card title="Timeline">
             <ol className="space-y-3 text-[13px]">
               <li className="flex justify-between gap-3">
-                <span className="text-muted">Booked</span>
+                <span className="text-muted">{booking.requestedAt ? "Requested" : "Booked"}</span>
                 <span>{formatDate(booking.createdAt, tz, "short")}</span>
               </li>
+              {booking.approvedAt && (
+                <li className="flex justify-between gap-3">
+                  <span className="text-muted">Approved</span>
+                  <span>{formatDate(booking.approvedAt, tz, "short")}</span>
+                </li>
+              )}
+              {booking.declinedAt && (
+                <li className="flex justify-between gap-3">
+                  <span className="text-muted">Declined</span>
+                  <span>{formatDate(booking.declinedAt, tz, "short")}</span>
+                </li>
+              )}
               {booking.confirmedAt && (
                 <li className="flex justify-between gap-3">
                   <span className="text-muted">Confirmed</span>

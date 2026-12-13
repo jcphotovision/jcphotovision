@@ -4,7 +4,8 @@ import { Reveal } from "@/components/reveal";
 import { prisma } from "@/lib/db";
 import { formatMoney } from "@/lib/money";
 import { getSettings } from "@/lib/settings";
-import { formatDuration } from "@/lib/time";
+import { allowanceLines, durationText, effectivePrice } from "@/lib/catalog";
+import { loadServices } from "@/lib/public-catalog";
 import { splitLines } from "@/lib/utils";
 
 const STEPS = [
@@ -29,13 +30,10 @@ export default async function HomePage() {
       orderBy: [{ isFeatured: "desc" }, { sortOrder: "asc" }],
       take: 7,
     }),
-    prisma.serviceCategory.findMany({
-      where: { isActive: true },
-      orderBy: { sortOrder: "asc" },
-      include: { packages: { where: { isActive: true }, select: { price: true }, orderBy: { price: "asc" }, take: 1 } },
-    }),
+    getSettings().then((s) => loadServices(s, {})),
     prisma.package.findFirst({
-      where: { isActive: true, isFeatured: true },
+      where: { isActive: true, isFeatured: true, category: { status: "PUBLISHED", mode: "BOOKABLE" } },
+      include: { category: { select: { name: true, coverImage: true } } },
       orderBy: [{ category: { sortOrder: "asc" } }, { sortOrder: "asc" }],
     }),
   ]);
@@ -125,7 +123,7 @@ export default async function HomePage() {
             <p className="eyebrow">Sessions</p>
             <h2 className="display mt-3 text-5xl md:text-7xl">Made for every chapter.</h2>
             <p className="mt-5 text-lg text-muted">
-              From a quiet solo portrait to the whole family — every session includes guidance, retouching and a private online gallery.
+              From studio portraits and graduations to events, proposals and creative shoots — find the session that fits your story.
             </p>
           </Reveal>
           <div className="grid gap-5 md:grid-cols-2">
@@ -135,12 +133,16 @@ export default async function HomePage() {
                   <div className="px-8 pt-10 text-center md:px-12 md:pt-12">
                     <h3 className="display text-4xl md:text-5xl">{c.name}</h3>
                     <p className="mt-2 text-lg text-ink-2">{c.tagline}</p>
-                    {c.packages[0] && (
-                      <p className="mt-2 text-[15px] text-muted">From {formatMoney(c.packages[0].price, currency)}</p>
+                    {c.fromPrice != null && (
+                      <p className="mt-2 text-[15px] text-muted">From {formatMoney(c.fromPrice, currency)}</p>
                     )}
                     <div className="mt-5 flex items-center justify-center gap-6 text-[15px]">
-                      <Link href={`/services#${c.slug}`} className="link-arrow">Learn more</Link>
-                      <Link href={`/book?category=${c.slug}`} className="link-arrow">Book</Link>
+                      <Link href={`/services/${c.slug}`} className="link-arrow">Learn more</Link>
+                      {c.packages.length > 0 ? (
+                        <Link href={`/book?service=${c.slug}`} className="link-arrow">Book</Link>
+                      ) : (
+                        c.requests[0] && <Link href={`/request?type=${c.requests[0].type}&service=${c.slug}`} className="link-arrow">Enquire</Link>
+                      )}
                     </div>
                   </div>
                   {c.coverImage && (
@@ -182,22 +184,22 @@ export default async function HomePage() {
           <div className="grid items-center gap-12 md:grid-cols-2 md:gap-20">
             <Reveal>
               <div className="img-zoom tile relative aspect-[4/5] bg-mist">
-                {signature.coverImage && (
-                  <Image src={signature.coverImage} alt={signature.name} fill sizes="(min-width:768px) 50vw, 100vw" className="object-cover" />
+                {(signature.coverImage ?? signature.category.coverImage) && (
+                  <Image src={(signature.coverImage ?? signature.category.coverImage)!} alt={signature.name} fill sizes="(min-width:768px) 50vw, 100vw" className="object-cover" />
                 )}
               </div>
             </Reveal>
             <Reveal delay={150}>
-              <p className="eyebrow text-gold">Most loved</p>
+              <p className="eyebrow text-gold">Most loved · {signature.category.name}</p>
               <h2 className="display mt-3 text-6xl md:text-7xl">{signature.name}</h2>
-              <p className="mt-4 text-xl text-ink-2">{signature.subtitle}</p>
-              <p className="mt-6 text-[17px] leading-relaxed text-muted">{signature.description}</p>
+              {signature.subtitle && <p className="mt-4 text-xl text-ink-2">{signature.subtitle}</p>}
+              {signature.description && <p className="mt-6 text-[17px] leading-relaxed text-muted">{signature.description}</p>}
               <div className="mt-8 flex items-baseline gap-3">
-                <span className="display text-5xl">{formatMoney(signature.price, currency)}</span>
-                <span className="text-[15px] text-muted">· {formatDuration(signature.durationMinutes)}</span>
+                <span className="display text-5xl">{formatMoney(effectivePrice(signature), currency)}</span>
+                <span className="text-[15px] text-muted">· {durationText(signature)}</span>
               </div>
               <ul className="mt-8 grid gap-3 border-t border-hairline pt-8 text-[15px] text-ink-2 sm:grid-cols-2">
-                {splitLines(signature.inclusions).map((line) => (
+                {[...allowanceLines(signature), ...splitLines(signature.inclusions)].map((line) => (
                   <li key={line} className="flex gap-3">
                     <span className="mt-[9px] h-px w-3 shrink-0 bg-gold" />
                     {line}
@@ -206,7 +208,7 @@ export default async function HomePage() {
               </ul>
               <div className="mt-10 flex flex-wrap items-center gap-6">
                 <Link href={`/book?package=${signature.slug}`} className="btn btn-primary btn-lg">
-                  Book {signature.name}
+                  Book {signature.category.name}
                 </Link>
                 <Link href="/services" className="link-arrow text-[15px]">Compare all sessions</Link>
               </div>

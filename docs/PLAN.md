@@ -68,12 +68,15 @@ docs/PLAN.md                本文件
 | `User` | 登入帳號 | email、passwordHash、role（ADMIN / CLIENT） |
 | `Session` | 登入工作階段 | tokenHash、expiresAt |
 | `Client` | 客戶 CRM 資料（可無登入帳號） | name、email、phone、notes、userId? |
-| `ServiceCategory` | 服務類別（婚禮、人像、家庭…） | slug、name、tagline、coverImage、sortOrder |
-| `Package` | 攝影方案 | price、durationMinutes、depositType（PERCENT / FIXED）、depositValue、inclusions、isFeatured |
-| `AddOn` | 加購項目 | price、allowQuantity、maxQuantity、適用方案（多對多） |
-| `AvailabilityRule` | 每週營業時段 | weekday、startTime、endTime |
+| `ServiceCategory` | 服務（前台的一張服務卡片，例如 Studio Sessions） | slug、name、coverImage、status（DRAFT / PUBLISHED / HIDDEN / ARCHIVED）、mode（BOOKABLE / CONSULTATION_ONLY / QUOTE_ONLY）、bookingMode（INSTANT / APPROVAL）、可接受的報價／諮詢／合作申請、customAvailability、合約 |
+| `Package` | 服務底下的方案（Bronze / Silver / Golden） | price、durationMinutes、durationLabel（例如 Half day）、訂金（沿用預設或自訂 PERCENT / FIXED）、張數與服裝／背景／地點數（未填就不顯示）、限時優惠價、bookingMode 覆寫、合約覆寫、isActive（暫停）、isFeatured |
+| `AddOn` | 加購項目 | price、allowQuantity、maxQuantity、適用服務與方案（多對多） |
+| `DiscountCode` | 優惠碼 | code、PERCENT / FIXED、起訖日、使用上限、全部或指定服務／方案 |
+| `Questionnaire` / `QuestionnaireResponse` | 預約問卷與客戶答案 | questions（JSON：簡答、段落、單選、是非、日期）、指定給服務或方案；答案以快照存在預約上 |
+| `CustomOffer` | 報價／合作的專屬方案連結 | token、price、時長、訂金、到期日、status（SENT / ACCEPTED / WITHDRAWN） |
+| `AvailabilityRule` | 每週營業時段 | weekday、startTime、endTime、serviceId（空白 = 工作室預設；有值 = 該服務自己的時段） |
 | `BlockedDate` | 休假 / 不開放日 | date、reason |
-| `BusinessSettings` | 商家設定（單列） | 名稱、聯絡方式、幣別、時區、時段間隔、緩衝時間、最短預約提前、最遠可預約天數 |
+| `BusinessSettings` | 商家設定（單列） | 名稱、聯絡方式、幣別、時區、時段間隔、緩衝時間、最短預約提前、最遠可預約天數、預設訂金（$50）、審核後付款期限、catalogVersion |
 | `Booking` | 預約 | reference、status、startAt / endAt、價格快照、depositAmount、amountPaid、holdExpiresAt |
 | `BookingAddOn` | 預約加購明細（快照） | name、unitPrice、quantity |
 | `ContractTemplate` | 合約範本 | body（含 `{{client_name}}` 等變數）、isDefault |
@@ -82,15 +85,18 @@ docs/PLAN.md                本文件
 | `Payment` | 付款紀錄 | amount、type（DEPOSIT / BALANCE）、provider、providerRef、status |
 | `PortfolioCollection` / `PortfolioImage` | 公開作品集 | slug、coverImage、images |
 | `Gallery` / `GalleryImage` | 客戶私人相簿（第三階段） | accessCode、allowDownload、selectionLimit、isFavorite、originalKey |
-| `Inquiry` | 聯絡表單詢問 | name、email、eventDate、message、status |
+| `Inquiry` | 詢問與申請 | kind（GENERAL / QUOTE / CONSULTATION / COLLABORATION）、serviceId、details（表單欄位）、status（含 APPROVED / DECLINED） |
 
 ### 2.1 預約狀態機
 
 ```
               簽約＋建立付款                 訂金付款成功（Webhook / 模擬）
   [選方案] ─────────────────▶ PENDING_PAYMENT ─────────────────▶ CONFIRMED ──▶ COMPLETED
-                                   │  保留時段 30 分鐘                │
-                                   └── 逾時未付 → 時段自動釋放          └──▶ CANCELLED
+     │                             │  保留時段 30 分鐘                │
+     │ 需人工審核                   └── 逾時未付 → 時段自動釋放          └──▶ CANCELLED
+     ▼                             ▲
+  REQUESTED ──── 攝影師核准 ────────┘（付款期限預設 72 小時，最晚到拍攝開始；訂金 $0 則直接 CONFIRMED）
+     └──── 攝影師婉拒 ──▶ DECLINED
 ```
 
 - 未付款的預約只會「暫留」時段 30 分鐘，避免有人佔位不付款。
@@ -148,6 +154,17 @@ docs/PLAN.md                本文件
 - [x] 後台「Emails」：所有寄出的信件紀錄、HTML 預覽、純文字版、失敗重寄
 - [x] 作廢付款：手動登記錯誤的付款可作廢（保留刪除線紀錄、尾款自動回補）；線上刷卡付款需在 Stripe 退款
 
+### 服務與方案改版（✅ 已完成，2026-12）
+- [x] 每個攝影服務是一張主卡片，底下巢狀 Bronze / Silver / Golden 方案；前台預約首頁只顯示服務，選了服務才顯示方案
+- [x] 預設 8 個服務與價格／時長（Studio、Outdoor、Graduation Studio、Graduation Outdoor、Event、Proposal & Wedding、Headshot、Creativity），全部可在後台修改；包含張數、內容等未定案的項目一律留白、不顯示
+- [x] 後台：新增、改名、複製、排序、封存、隱藏、草稿預覽服務；方案的價格、時長、顯示文字、訂金（預設 $50 或自訂固定／百分比）、張數與服裝／背景／地點數、限時優惠價、暫停接單、封面
+- [x] 加購項目、問卷、合約可指定給整個服務或單一方案；合約可建多份
+- [x] 優惠碼（百分比或固定金額、期間、使用上限、指定服務／方案）—— 例如畢業季、學生優惠
+- [x] 每個服務（或方案）可選「立即預約」或「人工審核」；審核制：客戶送出申請 → 後台核准後寄付款連結／婉拒信
+- [x] 只接受諮詢或報價的服務；婚禮可申請客製報價與諮詢；Creativity 有獨立的合作申請表（審核後以自訂合作價格寄出專屬連結）
+- [x] 每個服務可設定自己的每週可預約時段
+- [x] 舊資料升級腳本（`npm run db:upgrade`，部署時自動執行）：舊服務封存、舊預約保留
+
 ### 第二階段：營運後台進階
 - 行事曆檢視（月 / 週），拖曳調整預約
 - 發票 / 請款單：建立、寄送、尾款線上付款連結、逾期提醒
@@ -181,6 +198,9 @@ docs/PLAN.md                本文件
 2. ~~幣別與時區~~ ✅ USD、`America/Los_Angeles`（仍可在後台「設定」修改）。
 3. **網站語言**：需求文件為英文，因此前台先以英文製作；第五階段可加入繁體中文。
 4. **品牌素材**：Logo、正式作品照片、品牌色（目前以黑、白、暖灰為主）。
+5. **方案內容**：各方案的修圖張數、服裝／背景／地點數、包含項目尚未定案——後台欄位都已準備好，填了才會在前台顯示。
+6. **加購項目**：目前是 Demo 用的項目與價格（化妝、加時、加購修圖…），需要攝影師提供正式清單。
+7. **合約內文**：目前是範本文字（例如「交件時間依方案說明」、訂金 $0 時仍寫 retainer），正式上線前請律師或攝影師確認。
 
 ---
 

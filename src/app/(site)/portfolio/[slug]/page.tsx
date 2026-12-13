@@ -56,7 +56,7 @@ export default async function CollectionPage({ params }: Props) {
       <section className="container-x pb-24 text-center">
         <p className="text-muted">Love this style?</p>
         <div className="mt-5 flex flex-wrap justify-center gap-3">
-          <Link href={collection.category ? `/book?category=${collection.category.slug}` : "/book"} className="btn btn-primary">
+          <Link href={collection.category ? `/book?service=${collection.category.slug}` : "/book"} className="btn btn-primary">
             Book a session
           </Link>
           <Link href="/services" className="btn btn-outline">See pricing</Link>

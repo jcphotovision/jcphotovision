@@ -5,7 +5,7 @@ import { Card, Field, PageHeader, Toggle } from "@/components/admin/ui";
 import { prisma } from "@/lib/db";
 import { centsToInput } from "@/lib/money";
 import { getSettings } from "@/lib/settings";
-import { deleteAddOn, saveAddOn } from "../../packages/actions";
+import { deleteAddOn, saveAddOn } from "../actions";
 
 export const metadata: Metadata = { title: "Edit add-on" };
 
@@ -14,11 +14,16 @@ export default async function EditAddOnPage({ params }: { params: Promise<{ id: 
   const isNew = id === "new";
   const [settings, addOn, categories] = await Promise.all([
     getSettings(),
-    isNew ? null : prisma.addOn.findUnique({ where: { id }, include: { packages: { select: { id: true } } } }),
-    prisma.serviceCategory.findMany({ orderBy: { sortOrder: "asc" }, include: { packages: { orderBy: { sortOrder: "asc" } } } }),
+    isNew ? null : prisma.addOn.findUnique({ where: { id }, include: { packages: { select: { id: true } }, services: { select: { id: true } } } }),
+    prisma.serviceCategory.findMany({
+      where: { status: { not: "ARCHIVED" }, mode: "BOOKABLE" },
+      orderBy: { sortOrder: "asc" },
+      include: { packages: { orderBy: { sortOrder: "asc" } } },
+    }),
   ]);
   if (!isNew && !addOn) notFound();
   const linked = new Set(addOn?.packages.map((p) => p.id) ?? []);
+  const linkedServices = new Set(addOn?.services.map((s) => s.id) ?? []);
 
   return (
     <>
@@ -56,15 +61,19 @@ export default async function EditAddOnPage({ params }: { params: Promise<{ id: 
           </Card>
           <SubmitButton>{isNew ? "Create add-on" : "Save changes"}</SubmitButton>
         </div>
-        <Card title="Offer with these packages">
+        <Card title="Offer it on">
+          <p className="mb-4 text-[13px] text-muted">Tick a whole service to offer it with every package in it, or pick individual packages.</p>
           <div className="space-y-5">
             {categories.map((c) => (
               <div key={c.id}>
-                <p className="mb-2 text-[12px] font-medium tracking-wide text-muted uppercase">{c.name}</p>
-                <div className="space-y-1.5">
+                <label className="flex cursor-pointer items-center gap-3 text-[14px] font-medium">
+                  <input type="checkbox" name="serviceIds" value={c.id} defaultChecked={isNew || linkedServices.has(c.id)} className="h-4 w-4 accent-ink" />
+                  {c.name} <span className="text-[12px] font-normal text-muted">— all packages</span>
+                </label>
+                <div className="mt-2 ml-7 space-y-1.5">
                   {c.packages.map((p) => (
-                    <label key={p.id} className="flex cursor-pointer items-center gap-3 text-[14px]">
-                      <input type="checkbox" name="packageIds" value={p.id} defaultChecked={isNew || linked.has(p.id)} className="h-4 w-4 accent-ink" />
+                    <label key={p.id} className="flex cursor-pointer items-center gap-3 text-[13px] text-ink-2">
+                      <input type="checkbox" name="packageIds" value={p.id} defaultChecked={linked.has(p.id)} className="h-3.5 w-3.5 accent-ink" />
                       {p.name}
                     </label>
                   ))}

@@ -21,7 +21,7 @@ export default async function OverviewPage() {
   const sixMonthsAgo = zonedToUtc(`${monthKey(-5)}-01`, "00:00", tz);
   const in30 = new Date(now.getTime() + 30 * 86_400_000);
 
-  const [payments, upcoming, upcomingCount, outstanding, newInquiries, pending, recentPayments] = await Promise.all([
+  const [payments, upcoming, upcomingCount, outstanding, newInquiries, pending, recentPayments, requests] = await Promise.all([
     prisma.payment.findMany({ where: { status: "SUCCEEDED", paidAt: { gte: sixMonthsAgo } }, select: { amount: true, paidAt: true } }),
     prisma.booking.findMany({
       where: { status: "CONFIRMED", startAt: { gte: now } },
@@ -43,6 +43,7 @@ export default async function OverviewPage() {
       take: 5,
       include: { booking: { select: { id: true, reference: true, packageName: true } }, client: { select: { name: true } } },
     }),
+    prisma.booking.findMany({ where: { status: "REQUESTED" }, include: { client: { select: { name: true } } }, orderBy: { startAt: "asc" } }),
   ]);
 
   const byMonth = new Map<string, number>();
@@ -81,6 +82,20 @@ export default async function OverviewPage() {
         <StatTile label="Balance outstanding" value={fmt(balance)} sub="Across confirmed bookings" />
         <StatTile label="New inquiries" value={String(newInquiries.length)} sub={<Link href="/admin/inquiries" className="underline-offset-2 hover:underline">View inbox</Link>} />
       </div>
+
+      {requests.length > 0 && (
+        <div className="mt-4 rounded-2xl bg-gold-soft px-5 py-4 text-[14px] text-ink">
+          {requests.length === 1 ? "1 booking request needs" : `${requests.length} booking requests need`} your approval:{" "}
+          {requests.map((b, i) => (
+            <span key={b.id}>
+              {i > 0 && ", "}
+              <Link href={`/admin/bookings/${b.id}`} className="font-medium underline underline-offset-2">
+                {b.client.name} ({formatDate(b.startAt, tz, "short")})
+              </Link>
+            </span>
+          ))}
+        </div>
+      )}
 
       {pending.length > 0 && (
         <div className="mt-4 rounded-2xl bg-warning-soft px-5 py-4 text-[14px] text-warning">

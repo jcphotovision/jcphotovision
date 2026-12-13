@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { X } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/admin/action-form";
 import { Card, Field, PageHeader } from "@/components/admin/ui";
+import { WeeklyHoursFields } from "@/components/admin/weekly-hours";
+import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { formatDateKey, todayKey, tzShortName } from "@/lib/time";
@@ -9,16 +11,14 @@ import { addBlockedDate, removeBlockedDate, saveBookingRules, saveWeeklyHours } 
 
 export const metadata: Metadata = { title: "Availability" };
 
-const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const ORDER = [1, 2, 3, 4, 5, 6, 0];
 
 export default async function AvailabilityPage() {
   const settings = await getSettings();
   const [rules, blocked] = await Promise.all([
-    prisma.availabilityRule.findMany({ where: { isActive: true } }),
+    prisma.availabilityRule.findMany({ where: { isActive: true, serviceId: null } }),
     prisma.blockedDate.findMany({ where: { date: { gte: todayKey(settings.timezone) } }, orderBy: { date: "asc" } }),
   ]);
-  const byDay = new Map(rules.map((r) => [r.weekday, r]));
+  const custom = await prisma.serviceCategory.findMany({ where: { customAvailability: true, status: { not: "ARCHIVED" } }, select: { id: true, name: true } });
 
   return (
     <>
@@ -28,26 +28,24 @@ export default async function AvailabilityPage() {
       />
 
       <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
-        <Card title="Weekly hours">
+        <Card title="Studio hours">
+          <p className="mb-2 text-[14px] text-muted">
+            Used by every service unless it has its own hours.
+            {custom.length > 0 && (
+              <>
+                {" "}Own hours:{" "}
+                {custom.map((s, i) => (
+                  <span key={s.id}>
+                    {i > 0 && ", "}
+                    <Link href={`/admin/services/${s.id}#availability`} className="text-ink underline underline-offset-2">{s.name}</Link>
+                  </span>
+                ))}
+                .
+              </>
+            )}
+          </p>
           <ActionForm action={saveWeeklyHours}>
-            <div className="divide-y divide-hairline">
-              {ORDER.map((d) => {
-                const r = byDay.get(d);
-                return (
-                  <div key={d} className="flex flex-wrap items-center gap-4 py-3">
-                    <label className="flex w-36 cursor-pointer items-center gap-3 text-[14px] font-medium">
-                      <input type="checkbox" name={`open-${d}`} defaultChecked={!!r} className="h-4 w-4 accent-ink" />
-                      {DAYS[d]}
-                    </label>
-                    <div className="flex items-center gap-2 text-[14px] text-muted">
-                      <input type="time" name={`start-${d}`} defaultValue={r?.startTime ?? "10:00"} className="field w-32 py-2 text-[14px]" step={900} />
-                      <span>to</span>
-                      <input type="time" name={`end-${d}`} defaultValue={r?.endTime ?? "18:00"} className="field w-32 py-2 text-[14px]" step={900} />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            <WeeklyHoursFields rules={rules} />
             <SubmitButton className="mt-5">Save hours</SubmitButton>
           </ActionForm>
         </Card>

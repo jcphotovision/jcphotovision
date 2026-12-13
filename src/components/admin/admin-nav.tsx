@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   CalendarClock,
+  ClipboardList,
+  Tag,
   FileSignature,
   Inbox,
   LayoutGrid,
@@ -27,10 +29,12 @@ const NAV = [
   { href: "/admin/clients", label: "Clients", icon: Users },
   { href: "/admin/inquiries", label: "Inquiries", icon: Inbox, badgeKey: "inquiries" as const },
   { section: "Catalogue" },
-  { href: "/admin/packages", label: "Packages", icon: Package },
+  { href: "/admin/services", label: "Services", icon: Package },
   { href: "/admin/add-ons", label: "Add-ons", icon: PlusSquare },
+  { href: "/admin/discounts", label: "Discount codes", icon: Tag },
+  { href: "/admin/questionnaires", label: "Questionnaires", icon: ClipboardList },
   { href: "/admin/availability", label: "Availability", icon: CalendarClock },
-  { href: "/admin/contract", label: "Contract", icon: FileSignature },
+  { href: "/admin/contract", label: "Contracts", icon: FileSignature },
   { section: "Studio" },
   { href: "/admin/emails", label: "Emails", icon: Mail },
   { href: "/admin/settings", label: "Settings", icon: Settings },

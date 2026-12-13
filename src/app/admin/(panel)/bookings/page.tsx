@@ -12,6 +12,7 @@ export const metadata: Metadata = { title: "Bookings" };
 
 const FILTERS = [
   { key: "upcoming", label: "Upcoming" },
+  { key: "requests", label: "Requests" },
   { key: "pending", label: "Awaiting deposit" },
   { key: "past", label: "Past" },
   { key: "cancelled", label: "Cancelled" },
@@ -27,9 +28,10 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
 
   const where: Prisma.BookingWhereInput = {};
   if (status === "upcoming") Object.assign(where, { status: "CONFIRMED", startAt: { gte: now } });
+  if (status === "requests") Object.assign(where, { status: "REQUESTED" });
   if (status === "pending") Object.assign(where, { status: "PENDING_PAYMENT" });
   if (status === "past") Object.assign(where, { status: { in: ["CONFIRMED", "COMPLETED"] }, startAt: { lt: now } });
-  if (status === "cancelled") Object.assign(where, { status: "CANCELLED" });
+  if (status === "cancelled") Object.assign(where, { status: { in: ["CANCELLED", "DECLINED"] } });
   if (q) {
     where.OR = [
       { reference: { contains: q, mode: "insensitive" } },
@@ -41,7 +43,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
 
   const bookings = await prisma.booking.findMany({
     where,
-    orderBy: { startAt: status === "upcoming" || status === "pending" ? "asc" : "desc" },
+    orderBy: { startAt: status === "upcoming" || status === "pending" || status === "requests" ? "asc" : "desc" },
     include: { client: { select: { name: true, email: true } } },
     take: 200,
   });

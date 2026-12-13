@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Add-ons" };
 export default async function AddOnsPage() {
   const [settings, addOns] = await Promise.all([
     getSettings(),
-    prisma.addOn.findMany({ orderBy: { sortOrder: "asc" }, include: { _count: { select: { packages: true } } } }),
+    prisma.addOn.findMany({ orderBy: { sortOrder: "asc" }, include: { _count: { select: { packages: true, services: true } } } }),
   ]);
 
   return (
@@ -35,7 +35,8 @@ export default async function AddOnsPage() {
                       {a.allowQuantity && <Badge tone="gold">Up to {a.maxQuantity}</Badge>}
                     </p>
                     <p className="mt-0.5 truncate text-[13px] text-muted">
-                      {a.description} · available on {a._count.packages} package{a._count.packages === 1 ? "" : "s"}
+                      {a.description} · {a._count.services} service{a._count.services === 1 ? "" : "s"}
+                      {a._count.packages > 0 && `, ${a._count.packages} single package${a._count.packages === 1 ? "" : "s"}`}
                     </p>
                   </div>
                   <span className="text-[15px] font-semibold whitespace-nowrap tabular-nums">

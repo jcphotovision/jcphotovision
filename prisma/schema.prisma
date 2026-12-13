@@ -27,10 +27,58 @@ enum DepositType {
 }
 
 enum BookingStatus {
+  /// Waiting for the studio to approve (services that need manual approval)
+  REQUESTED
   PENDING_PAYMENT
   CONFIRMED
   COMPLETED
   CANCELLED
+  /// The studio turned the request down
+  DECLINED
+}
+
+enum ServiceStatus {
+  /// Being prepared — only visible to the studio (preview)
+  DRAFT
+  PUBLISHED
+  /// Not listed anywhere, but bookable through its direct link
+  HIDDEN
+  /// Retired — kept for past bookings only
+  ARCHIVED
+}
+
+enum ServiceMode {
+  /// Packages are listed and bookable
+  BOOKABLE
+  /// No packages: clients request a consultation
+  CONSULTATION_ONLY
+  /// No packages: clients request a custom quote
+  QUOTE_ONLY
+}
+
+enum BookingMode {
+  /// Pay the deposit straight away
+  INSTANT
+  /// The studio approves the request first, then the client pays
+  APPROVAL
+}
+
+enum DiscountType {
+  PERCENT
+  FIXED
+}
+
+enum InquiryKind {
+  GENERAL
+  QUOTE
+  CONSULTATION
+  COLLABORATION
+}
+
+enum OfferStatus {
+  SENT
+  ACCEPTED
+  WITHDRAWN
 }
 
 enum ContractStatus {
@@ -87,6 +135,9 @@ enum EmailStatus {
 enum InquiryStatus {
   NEW
   REPLIED
+  /// A custom offer was sent / the collaboration was approved
+  APPROVED
+  DECLINED
   ARCHIVED
 }
 
@@ -142,24 +193,49 @@ model Inquiry {
   eventDate String?
   message   String
   status    InquiryStatus @default(NEW)
+  kind      InquiryKind   @default(GENERAL)
+  /// The service a quote / consultation / collaboration request is about
+  serviceId String?
+  linkedService ServiceCategory? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  /// Extra answers from request forms, e.g. [{ label, value }]
+  details   Json?
+  offers    CustomOffer[]
   createdAt DateTime      @default(now())
 }
 
 // ─── Catalogue: services, packages, add-ons ────────────────────────────
 
+/// A main photography service (e.g. "Studio Sessions") with its packages nested underneath.
 model ServiceCategory {
-  id          String                @id @default(cuid())
-  slug        String                @unique
-  name        String
-  tagline     String?
-  description String?
-  coverImage  String?
-  sortOrder   Int                   @default(0)
-  isActive    Boolean               @default(true)
-  packages    Package[]
-  collections PortfolioCollection[]
-  createdAt   DateTime              @default(now())
-  updatedAt   DateTime              @updatedAt
+  id                         String                @id @default(cuid())
+  slug                       String                @unique
+  name                       String
+  tagline                    String?
+  description                String?
+  coverImage                 String?
+  sortOrder                  Int                   @default(0)
+  status                     ServiceStatus         @default(DRAFT)
+  mode                       ServiceMode           @default(BOOKABLE)
+  bookingMode                BookingMode           @default(INSTANT)
+  allowQuoteRequests         Boolean               @default(false)
+  allowConsultationRequests  Boolean               @default(false)
+  allowCollaborationRequests Boolean               @default(false)
+  /// Use this service's own weekly hours instead of the studio hours
+  customAvailability         Boolean               @default(false)
+  /// Contract clients sign for this service (null = the default agreement)
+  contractTemplateId         String?
+  contractTemplate           ContractTemplate?     @relation(fields: [contractTemplateId], references: [id], onDelete: SetNull)
+  packages                   Package[]
+  collections                PortfolioCollection[]
+  addOns                     AddOn[]               @relation("ServiceAddOns")
+  questionnaires             Questionnaire[]       @relation("ServiceQuestionnaires")
+  availability               AvailabilityRule[]
+  discountCodes              DiscountCode[]        @relation("DiscountServices")
+  bookings                   Booking[]
+  inquiries                  Inquiry[]
+  offers                     CustomOffer[]
+  createdAt                  DateTime              @default(now())
+  updatedAt                  DateTime              @updatedAt
 }
 
 model Package {
@@ -172,16 +248,38 @@ model Package {
   description     String?
   price           Int
   durationMinutes Int
-  depositType     DepositType     @default(PERCENT)
+  /// Shown instead of the minutes, e.g. "Half day"
+  durationLabel   String?
+  /// Use the studio's default deposit (Settings) instead of the values below
+  useDefaultDeposit Boolean       @default(true)
+  depositType     DepositType     @default(FIXED)
   /// Percent (0–100) when depositType = PERCENT, otherwise cents.
-  depositValue    Int             @default(30)
+  depositValue    Int             @default(5000)
   /// One inclusion per line.
   inclusions      String          @default("")
+  /// Optional allowances — left empty until the studio decides them
+  editedImages    Int?
+  outfitChanges   Int?
+  backdropChanges Int?
+  locationCount   Int?
+  /// Promotional price (cents) and the window it runs in
+  salePrice       Int?
+  saleLabel       String?
+  saleStartsAt    DateTime?
+  saleEndsAt      DateTime?
+  /// null = follow the service's setting
+  bookingMode     BookingMode?
+  /// null = the service's contract
+  contractTemplateId String?
+  contractTemplate   ContractTemplate? @relation(fields: [contractTemplateId], references: [id], onDelete: SetNull)
   coverImage      String?
   isFeatured      Boolean         @default(false)
+  /// Off = temporarily unavailable
   isActive        Boolean         @default(true)
   sortOrder       Int             @default(0)
   addOns          AddOn[]
+  questionnaires  Questionnaire[] @relation("PackageQuestionnaires")
+  discountCodes   DiscountCode[]  @relation("DiscountPackages")
   bookings        Booking[]
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
@@ -199,6 +297,7 @@ model AddOn {
   isActive      Boolean        @default(true)
   sortOrder     Int            @default(0)
   packages      Package[]
+  services      ServiceCategory[] @relation("ServiceAddOns")
   bookingItems  BookingAddOn[]
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
@@ -208,12 +307,17 @@ model AddOn {
 
 model AvailabilityRule {
   id        String  @id @default(cuid())
+  /// null = studio hours; set = hours for one service with custom availability
+  serviceId String?
+  service   ServiceCategory? @relation(fields: [serviceId], references: [id], onDelete: Cascade)
   /// 0 = Sunday … 6 = Saturday
   weekday   Int
   /// "HH:mm" in the business timezone
   startTime String
   endTime   String
   isActive  Boolean @default(true)
+
+  @@index([serviceId])
 }
 
 model BlockedDate {
@@ -238,6 +342,13 @@ model BusinessSettings {
   minNoticeHours      Int      @default(48)
   maxAdvanceDays      Int      @default(270)
   holdMinutes         Int      @default(30)
+  /// Deposit for packages that use the studio default
+  defaultDepositType  DepositType @default(FIXED)
+  defaultDepositValue Int      @default(5000)
+  /// Hours a client has to pay after a request is approved
+  approvalPaymentHours Int     @default(72)
+  /// Bumped when the default catalogue is installed (see prisma/upgrade.ts)
+  catalogVersion      Int      @default(1)
   heroImage           String?
   aboutImage          String?
   aboutText           String?
@@ -251,8 +362,12 @@ model Booking {
   reference     String         @unique
   clientId      String
   client        Client         @relation(fields: [clientId], references: [id], onDelete: Restrict)
-  packageId     String
-  package       Package        @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  /// null for custom offers
+  packageId     String?
+  package       Package?       @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  serviceId     String?
+  service       ServiceCategory? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  serviceName   String?
   status        BookingStatus  @default(PENDING_PAYMENT)
   startAt       DateTime
   endAt         DateTime
@@ -263,6 +378,11 @@ model Booking {
   packageName   String
   packagePrice  Int
   addOnsTotal   Int            @default(0)
+  discountCodeId String?
+  discountCode  DiscountCode?  @relation(fields: [discountCodeId], references: [id], onDelete: SetNull)
+  /// Snapshot of the code / promotion that was applied
+  discountLabel String?
+  discountAmount Int           @default(0)
   total         Int
   depositAmount Int
   amountPaid    Int            @default(0)
@@ -270,7 +390,13 @@ model Booking {
   holdExpiresAt DateTime?
   confirmedAt   DateTime?
   cancelledAt   DateTime?
+  requestedAt   DateTime?
+  approvedAt    DateTime?
+  declinedAt    DateTime?
+  declineReason String?
   addOns        BookingAddOn[]
+  responses     QuestionnaireResponse[]
+  offer         CustomOffer?
   contract      Contract?
   payments      Payment[]
   invoices      Invoice[]
@@ -301,6 +427,8 @@ model ContractTemplate {
   body      String
   isDefault Boolean    @default(false)
   contracts Contract[]
+  services  ServiceCategory[]
+  packages  Package[]
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
 }
@@ -510,4 +638,88 @@ model RateLimit {
   key     String   @id
   count   Int      @default(0)
   resetAt DateTime
+}
+
+// ─── Promotions ────────────────────────────────────────────────────────
+
+model DiscountCode {
+  id             String            @id @default(cuid())
+  /// Stored upper-case; clients type it at checkout
+  code           String            @unique
+  description    String?
+  type           DiscountType      @default(PERCENT)
+  /// Percent (1–100) or cents
+  value          Int
+  startsAt       DateTime?
+  endsAt         DateTime?
+  maxRedemptions Int?
+  isActive       Boolean           @default(true)
+  /// false = only the services / packages below qualify
+  appliesToAll   Boolean           @default(true)
+  services       ServiceCategory[] @relation("DiscountServices")
+  packages       Package[]         @relation("DiscountPackages")
+  bookings       Booking[]
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+}
+
+// ─── Questionnaires ────────────────────────────────────────────────────
+
+model Questionnaire {
+  id        String                  @id @default(cuid())
+  name      String
+  intro     String?
+  /// [{ id, label, type: "short" | "long" | "choice" | "yesno" | "date", options?: string[], required: boolean }]
+  questions Json
+  isActive  Boolean                 @default(true)
+  services  ServiceCategory[]       @relation("ServiceQuestionnaires")
+  packages  Package[]               @relation("PackageQuestionnaires")
+  responses QuestionnaireResponse[]
+  createdAt DateTime                @default(now())
+  updatedAt DateTime                @updatedAt
+}
+
+model QuestionnaireResponse {
+  id              String         @id @default(cuid())
+  bookingId       String
+  booking         Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  questionnaireId String?
+  questionnaire   Questionnaire? @relation(fields: [questionnaireId], references: [id], onDelete: SetNull)
+  /// Snapshot of the questionnaire name
+  title           String
+  /// [{ label, answer }]
+  answers         Json
+  createdAt       DateTime       @default(now())
+
+  @@index([bookingId])
+}
+
+// ─── Custom offers (quotes, collaborations) ────────────────────────────
+
+/// A one-off price the studio sends a client (custom wedding quote, collaboration pricing…).
+/// The client opens /offer/<token>, picks a time, signs and pays like a normal booking.
+model CustomOffer {
+  id              String           @id @default(cuid())
+  token           String           @unique
+  inquiryId       String?
+  inquiry         Inquiry?         @relation(fields: [inquiryId], references: [id], onDelete: SetNull)
+  serviceId       String?
+  service         ServiceCategory? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  clientName      String
+  clientEmail     String
+  title           String
+  description     String?
+  price           Int
+  durationMinutes Int
+  durationLabel   String?
+  depositType     DepositType      @default(FIXED)
+  depositValue    Int              @default(5000)
+  expiresAt       DateTime?
+  status          OfferStatus      @default(SENT)
+  bookingId       String?          @unique
+  booking         Booking?         @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@index([inquiryId])
 }

@@ -12,7 +12,7 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
   const { category } = await searchParams;
   const [categories, collections] = await Promise.all([
     prisma.serviceCategory.findMany({
-      where: { isActive: true, collections: { some: { isPublished: true } } },
+      where: { status: "PUBLISHED", collections: { some: { isPublished: true } } },
       orderBy: { sortOrder: "asc" },
       select: { slug: true, name: true },
     }),

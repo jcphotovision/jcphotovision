@@ -7,7 +7,8 @@ import { prisma } from "@/lib/db";
 import { formatMoney } from "@/lib/money";
 import { syncPaymentStatus } from "@/lib/payments";
 import { getSettings } from "@/lib/settings";
-import { formatDate, formatDuration, formatTime, tzShortName } from "@/lib/time";
+import { durationText } from "@/lib/catalog";
+import { formatDate, formatTime, tzShortName } from "@/lib/time";
 import { RetryPaymentButton } from "./retry-button";
 
 export const metadata: Metadata = { title: "Your booking", robots: { index: false } };
@@ -19,7 +20,9 @@ async function loadBooking(reference: string) {
     where: { reference },
     include: {
       client: { select: { name: true } },
-      package: { select: { coverImage: true, durationMinutes: true } },
+      package: { select: { coverImage: true, durationLabel: true } },
+      service: { select: { coverImage: true } },
+      offer: { select: { durationLabel: true } },
       addOns: true,
       payments: { orderBy: { createdAt: "asc" } },
     },
@@ -44,6 +47,11 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
   const firstName = booking.client.name.split(" ")[0];
   const confirmed = booking.status === "CONFIRMED" || booking.status === "COMPLETED";
   const holdValid = booking.holdExpiresAt && booking.holdExpiresAt > new Date();
+  const cover = booking.package?.coverImage ?? booking.service?.coverImage ?? null;
+  const duration = durationText({
+    durationMinutes: Math.round((booking.endAt.getTime() - booking.startAt.getTime()) / 60_000),
+    durationLabel: booking.package?.durationLabel ?? booking.offer?.durationLabel,
+  });
 
   return (
     <section className="container-x pt-28 pb-28 md:pt-40">
@@ -58,8 +66,29 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
                 You&apos;re booked, <em>{firstName}</em>.
               </h1>
               <p className="animate-fade-up mx-auto mt-5 max-w-lg text-lg text-muted [animation-delay:240ms]">
-                Your deposit has been received and your session is confirmed. I&apos;ll be in touch shortly to start planning.
+                {booking.depositAmount > 0 ? "Your deposit has been received and your session is confirmed." : "Your session is confirmed."} I&apos;ll be in touch
+                shortly to start planning.
               </p>
+            </>
+          ) : booking.status === "REQUESTED" ? (
+            <>
+              <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-gold-soft text-gold">
+                <Clock className="h-7 w-7" />
+              </span>
+              <h1 className="display mt-8 text-[clamp(3rem,7vw,5rem)]">
+                Request sent, <em>{firstName}</em>.
+              </h1>
+              <p className="mx-auto mt-5 max-w-lg text-lg text-muted">
+                This session is confirmed personally. I&apos;ll review your request and email you shortly — your time is held in the meantime and nothing has been charged.
+              </p>
+            </>
+          ) : booking.status === "DECLINED" ? (
+            <>
+              <h1 className="display text-[clamp(3rem,7vw,5rem)]">This request wasn&apos;t accepted.</h1>
+              <p className="mx-auto mt-5 max-w-lg text-lg text-muted">No payment was taken. You&apos;re welcome to choose another time or get in touch.</p>
+              <div className="mt-8 flex justify-center">
+                <Link href="/book" className="btn btn-primary">See other dates</Link>
+              </div>
             </>
           ) : booking.status === "CANCELLED" ? (
             <>
@@ -78,7 +107,9 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
                 {cancelled
                   ? "Payment was cancelled. "
                   : ""}
-                {holdValid
+                {booking.approvedAt && holdValid
+                  ? `Your request was approved. Pay the deposit by ${formatDate(booking.holdExpiresAt!, tz, "medium")}, ${formatTime(booking.holdExpiresAt!, tz)} to confirm your session.`
+                  : holdValid
                   ? "Complete your deposit to confirm your session — your time is being held for a few more minutes."
                   : "Your time is no longer reserved, but if it's still free you can complete the deposit now."}
               </p>
@@ -90,9 +121,9 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
         </div>
 
         <div className="mt-16 overflow-hidden rounded-3xl bg-mist md:grid md:grid-cols-[240px_1fr]">
-          {booking.package.coverImage && (
+          {cover && (
             <div className="relative aspect-[16/10] md:aspect-auto">
-              <Image src={booking.package.coverImage} alt="" fill sizes="(min-width:768px) 240px, 100vw" className="object-cover" />
+              <Image src={cover} alt="" fill sizes="(min-width:768px) 240px, 100vw" className="object-cover" />
             </div>
           )}
           <div className="p-7 md:p-9">
@@ -101,7 +132,7 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
             <p className="mt-3 text-[15px] text-ink-2">
               {formatDate(booking.startAt, tz)}
               <br />
-              {formatTime(booking.startAt, tz)} {tzShortName(tz, booking.startAt)} · {formatDuration(booking.package.durationMinutes)}
+              {formatTime(booking.startAt, tz)} {tzShortName(tz, booking.startAt)} · {duration}
               {booking.location ? ` · ${booking.location}` : ""}
             </p>
             <div className="mt-6 space-y-2 border-t border-line pt-5 text-[14px]">
@@ -118,6 +149,12 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
                   <span>{fmt(a.total)}</span>
                 </div>
               ))}
+              {booking.discountAmount > 0 && (
+                <div className="flex justify-between text-gold">
+                  <span>Discount{booking.discountLabel ? ` · ${booking.discountLabel}` : ""}</span>
+                  <span>−{fmt(booking.discountAmount)}</span>
+                </div>
+              )}
               <div className="flex justify-between border-t border-line pt-3 font-medium">
                 <span>Total</span>
                 <span>{fmt(booking.total)}</span>

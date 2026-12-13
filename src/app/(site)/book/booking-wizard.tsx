@@ -1,15 +1,18 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { Check, ChevronLeft, ChevronRight, Lock, Minus, Plus } from "lucide-react";
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, Lock, Minus, Plus, Tag } from "lucide-react";
 import { ContractBody } from "@/components/contract-body";
+import { PriceTag } from "@/components/price-tag";
+import { type Answers, type QuestionnaireForm, missingAnswer } from "@/lib/catalog";
 import { buildContractVars, renderContract } from "@/lib/contract";
 import { formatMoney } from "@/lib/money";
-import { computeQuote, depositLabel } from "@/lib/pricing";
-import { daysInMonth, formatDateKey, formatDuration, formatHhmm, pad, weekdayOfKey } from "@/lib/time";
+import { type QuoteDiscount, computeQuote, depositLabel } from "@/lib/pricing";
+import { daysInMonth, formatDateKey, formatHhmm, pad, weekdayOfKey } from "@/lib/time";
 import { cn } from "@/lib/utils";
-import { createBooking } from "./actions";
+import { createBooking, createOfferBooking, previewDiscount } from "./actions";
 import { SignaturePad } from "./signature-pad";
 
 export type WizardPackage = {
@@ -17,14 +20,51 @@ export type WizardPackage = {
   slug: string;
   name: string;
   subtitle: string | null;
+  description: string | null;
+  /** Regular price */
   price: number;
+  /** Promotional price when one is live right now */
+  salePrice: number | null;
+  saleLabel: string | null;
   durationMinutes: number;
+  duration: string;
+  durationLabel: string | null;
   depositType: "PERCENT" | "FIXED";
   depositValue: number;
   coverImage: string | null;
+  highlights: string[];
   addOnIds: string[];
+  questionnaireIds: string[];
+  bookingMode: "INSTANT" | "APPROVAL";
+  contractBody: string | null;
 };
-export type WizardCategory = { id: string; slug: string; name: string; tagline: string | null; packages: WizardPackage[] };
+export type WizardService = {
+  id: string;
+  slug: string;
+  name: string;
+  tagline: string | null;
+  description: string | null;
+  coverImage: string | null;
+  fromPrice: number | null;
+  mode: "BOOKABLE" | "CONSULTATION_ONLY" | "QUOTE_ONLY";
+  requests: { type: "quote" | "consultation" | "collaboration"; label: string }[];
+  packages: WizardPackage[];
+};
+export type WizardOffer = {
+  token: string;
+  title: string;
+  serviceName: string | null;
+  price: number;
+  durationMinutes: number;
+  duration: string;
+  durationLabel: string | null;
+  depositType: "PERCENT" | "FIXED";
+  depositValue: number;
+  coverImage: string | null;
+  clientName: string;
+  clientEmail: string;
+  contractBody: string | null;
+};
 export type WizardAddOn = {
   id: string;
   name: string;
@@ -37,39 +77,109 @@ export type WizardAddOn = {
 
 type Slot = { time: string; startAt: string };
 type Availability = { days: Record<string, Slot[]>; firstKey: string; lastKey: string; timezone: string };
+type StepKey = "session" | "addons" | "datetime" | "details" | "agreement" | "pay";
+type Applied = QuoteDiscount & { code: string };
 
 type Props = {
-  categories: WizardCategory[];
+  services?: WizardService[];
+  offer?: WizardOffer;
   addOns: WizardAddOn[];
+  questionnaires: QuestionnaireForm[];
   businessName: string;
   currency: string;
   timezone: string;
   tzLabel: string;
   today: string;
-  contractBody: string | null;
   paymentMode: "mock" | "stripe";
-  initialPackageId: string | null;
+  initialServiceId?: string | null;
+  initialPackageId?: string | null;
 };
 
-const STEPS = ["Session", "Add-ons", "Date & time", "Details", "Agreement", "Pay deposit"] as const;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const STEP_LABEL: Record<StepKey, string> = {
+  session: "Session",
+  addons: "Add-ons",
+  datetime: "Date & time",
+  details: "Details",
+  agreement: "Agreement",
+  pay: "Confirm",
+};
+
+/** What the wizard books: a package, or a custom offer shaped like one. */
+type Bookable = {
+  id: string;
+  name: string;
+  serviceName: string | null;
+  price: number;
+  regularPrice: number;
+  saleLabel: string | null;
+  durationMinutes: number;
+  duration: string;
+  durationLabel: string | null;
+  depositType: "PERCENT" | "FIXED";
+  depositValue: number;
+  coverImage: string | null;
+  addOnIds: string[];
+  questionnaireIds: string[];
+  bookingMode: "INSTANT" | "APPROVAL";
+  contractBody: string | null;
+};
 
 export function BookingWizard(props: Props) {
-  const { categories, addOns, currency, timezone, tzLabel, today } = props;
+  const { services = [], offer, addOns, currency, timezone, tzLabel, today } = props;
+  const isOffer = !!offer;
   const fmt = (c: number) => formatMoney(c, currency);
-  const packages = useMemo(() => categories.flatMap((c) => c.packages), [categories]);
   const topRef = useRef<HTMLDivElement>(null);
+  const steps: StepKey[] = isOffer ? ["datetime", "details", "agreement", "pay"] : ["session", "addons", "datetime", "details", "agreement", "pay"];
 
+  const initialService = services.find((s) => s.id === props.initialServiceId || s.packages.some((p) => p.id === props.initialPackageId)) ?? null;
+  const [serviceId, setServiceId] = useState<string | null>(initialService?.id ?? null);
+  const [packageId, setPackageId] = useState<string | null>(props.initialPackageId ?? null);
   const [step, setStep] = useState(props.initialPackageId ? 1 : 0);
-  const [packageId, setPackageId] = useState<string | null>(props.initialPackageId);
-  const pkg = packages.find((p) => p.id === packageId) ?? null;
-  const pkgAddOns = useMemo(() => (pkg ? addOns.filter((a) => pkg.addOnIds.includes(a.id)) : []), [pkg, addOns]);
+  const current = steps[step];
+
+  const service = services.find((s) => s.id === serviceId) ?? null;
+  const pkg = service?.packages.find((p) => p.id === packageId) ?? null;
+  const item: Bookable | null = useMemo(() => {
+    if (offer)
+      return {
+        id: offer.token,
+        name: offer.title,
+        serviceName: offer.serviceName,
+        price: offer.price,
+        regularPrice: offer.price,
+        saleLabel: null,
+        durationMinutes: offer.durationMinutes,
+        duration: offer.duration,
+        durationLabel: offer.durationLabel,
+        depositType: offer.depositType,
+        depositValue: offer.depositValue,
+        coverImage: offer.coverImage,
+        addOnIds: [],
+        questionnaireIds: [],
+        bookingMode: "INSTANT",
+        contractBody: offer.contractBody,
+      };
+    if (!pkg || !service) return null;
+    return {
+      ...pkg,
+      name: `${service.name} — ${pkg.name}`,
+      serviceName: service.name,
+      price: pkg.salePrice ?? pkg.price,
+      regularPrice: pkg.price,
+      coverImage: pkg.coverImage ?? service.coverImage,
+    };
+  }, [offer, pkg, service]);
+
+  const itemAddOns = useMemo(() => (item ? addOns.filter((a) => item.addOnIds.includes(a.id)) : []), [item, addOns]);
+  const forms = useMemo(() => (item ? props.questionnaires.filter((q) => item.questionnaireIds.includes(q.id)) : []), [item, props.questionnaires]);
 
   const [qty, setQty] = useState<Record<string, number>>({});
   const selections = Object.entries(qty)
-    .filter(([id]) => pkgAddOns.some((a) => a.id === id))
+    .filter(([id]) => itemAddOns.some((a) => a.id === id))
     .map(([id, quantity]) => ({ id, quantity }));
-  const quote = pkg ? computeQuote(pkg, pkgAddOns, selections) : null;
+  const [discount, setDiscount] = useState<Applied | null>(null);
+  const quote = item ? computeQuote(item, itemAddOns, selections, discount) : null;
 
   const [month, setMonth] = useState(today.slice(0, 7));
   const [avail, setAvail] = useState<Availability | null>(null);
@@ -78,7 +188,8 @@ export function BookingWizard(props: Props) {
   const [date, setDate] = useState<string | null>(null);
   const [slot, setSlot] = useState<Slot | null>(null);
 
-  const [details, setDetails] = useState({ name: "", email: "", phone: "", location: "", notes: "" });
+  const [details, setDetails] = useState({ name: offer?.clientName ?? "", email: offer?.clientEmail ?? "", phone: "", location: "", notes: "" });
+  const [answers, setAnswers] = useState<Answers>({});
   const [touched, setTouched] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [signedName, setSignedName] = useState("");
@@ -86,12 +197,13 @@ export function BookingWizard(props: Props) {
   const [error, setError] = useState<string | null>(null);
   const [submitting, startSubmit] = useTransition();
 
-  const onDateStep = step >= 2;
+  const onDateStep = steps.indexOf("datetime") <= step;
+  const availQuery = offer ? `offer=${offer.token}` : pkg ? `packageId=${pkg.id}` : null;
   useEffect(() => {
-    if (!pkg || !onDateStep) return;
+    if (!availQuery || !onDateStep) return;
     let cancelled = false;
     setLoadingAvail(true);
-    fetch(`/api/availability?packageId=${pkg.id}&month=${month}`, { cache: "no-store" })
+    fetch(`/api/availability?${availQuery}&month=${month}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject(r)))
       .then((d: Availability) => !cancelled && setAvail(d))
       .catch(() => !cancelled && setAvail({ days: {}, firstKey: today, lastKey: today, timezone }))
@@ -99,11 +211,16 @@ export function BookingWizard(props: Props) {
     return () => {
       cancelled = true;
     };
-  }, [pkg, month, onDateStep, reloadKey, today, timezone]);
+  }, [availQuery, month, onDateStep, reloadKey, today, timezone]);
 
   const goTo = (n: number) => {
     setError(null);
     setStep(n);
+    requestAnimationFrame(() => topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
+
+  const chooseService = (id: string | null) => {
+    setServiceId(id);
     requestAnimationFrame(() => topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
 
@@ -113,23 +230,34 @@ export function BookingWizard(props: Props) {
       setSlot(null);
       setDate(null);
       setAvail(null);
+      setDiscount(null);
+      setAnswers({});
     }
     goTo(1);
   };
 
-  const detailsValid = details.name.trim().length >= 2 && EMAIL_RE.test(details.email.trim());
-  const canContinue = [!!pkg, true, !!slot, detailsValid, agreed && signedName.trim().length >= 2 && !!signature, true][step];
+  const detailsValid = details.name.trim().length >= 2 && EMAIL_RE.test(details.email.trim()) && !missingAnswer(forms, answers);
+  const canContinue: Record<StepKey, boolean> = {
+    session: !!item,
+    addons: true,
+    datetime: !!slot,
+    details: detailsValid,
+    agreement: agreed && signedName.trim().length >= 2 && !!signature,
+    pay: true,
+  };
 
   const contractText = useMemo(() => {
-    if (!props.contractBody || !pkg || !slot || !quote) return "";
+    if (!item?.contractBody || !slot || !quote) return "";
     return renderContract(
-      props.contractBody,
+      item.contractBody,
       buildContractVars({
         businessName: props.businessName,
         clientName: details.name.trim() || "—",
         clientEmail: details.email.trim().toLowerCase() || "—",
-        packageName: pkg.name,
-        durationMinutes: pkg.durationMinutes,
+        serviceName: item.serviceName,
+        packageName: item.name,
+        durationMinutes: item.durationMinutes,
+        durationLabel: item.durationLabel,
         startAt: new Date(slot.startAt),
         timezone,
         currency,
@@ -141,38 +269,43 @@ export function BookingWizard(props: Props) {
       }),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [props.contractBody, pkg, slot, quote?.total, quote?.deposit, details, step]);
+  }, [item, slot, quote?.total, quote?.deposit, details, step]);
+
+  const needsApproval = item?.bookingMode === "APPROVAL";
+  const finalLabel = needsApproval ? "Send request" : quote && quote.deposit === 0 ? "Confirm booking" : `Pay ${quote ? fmt(quote.deposit) : ""} deposit`;
 
   const submit = () => {
-    if (!pkg || !slot || !signature) return;
+    if (!item || !slot || !signature) return;
     setError(null);
     startSubmit(async () => {
-      const res = await createBooking({
-        packageId: pkg.id,
-        addOns: selections,
+      const common = {
         startAt: slot.startAt,
         client: { name: details.name.trim(), email: details.email.trim(), phone: details.phone.trim() || undefined },
         location: details.location.trim() || undefined,
         notes: details.notes.trim() || undefined,
-        agreement: { agreed: true, signedName: signedName.trim(), signatureData: signature },
-      });
+        agreement: { agreed: true as const, signedName: signedName.trim(), signatureData: signature },
+      };
+      const res = offer
+        ? await createOfferBooking({ token: offer.token, ...common })
+        : await createBooking({ packageId: pkg!.id, addOns: selections, discountCode: discount?.code, answers, ...common });
       if (res.ok) {
         window.location.assign(res.url);
         return;
       }
       setError(res.error);
+      if (res.code === "DISCOUNT") setDiscount(null);
       if (res.code === "SLOT_TAKEN") {
         setSlot(null);
         setReloadKey((k) => k + 1);
-        setStep(2);
+        setStep(steps.indexOf("datetime"));
       }
     });
   };
 
   const next = () => {
-    if (step === 3) setTouched(true);
-    if (!canContinue) return;
-    if (step === 5) submit();
+    if (current === "details") setTouched(true);
+    if (!canContinue[current]) return;
+    if (current === "pay") submit();
     else goTo(step + 1);
   };
 
@@ -180,101 +313,71 @@ export function BookingWizard(props: Props) {
     <div ref={topRef} className="container-x scroll-mt-20 pt-24 pb-36 md:pt-32 lg:pb-28">
       {/* Progress */}
       <div className="mb-10 md:mb-14">
-        <p className="eyebrow">Book a session</p>
-        <div className="mt-5 hidden gap-2 md:grid md:grid-cols-6">
-          {STEPS.map((label, i) => (
-            <button
-              key={label}
-              type="button"
-              disabled={i > step || submitting}
-              onClick={() => goTo(i)}
-              className="group text-left disabled:cursor-default"
-            >
+        <p className="eyebrow">{isOffer ? "Your custom offer" : "Book a session"}</p>
+        <div className="mt-5 hidden gap-2 md:grid" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
+          {steps.map((key, i) => (
+            <button key={key} type="button" disabled={i > step || submitting} onClick={() => goTo(i)} className="group text-left disabled:cursor-default">
               <span className={cn("block h-[3px] rounded-full transition-colors duration-500", i <= step ? "bg-ink" : "bg-hairline")} />
               <span className={cn("mt-2.5 block text-[13px] transition-colors", i === step ? "font-medium text-ink" : i < step ? "text-ink-2 group-hover:text-ink" : "text-faint")}>
-                {label}
+                {key === "pay" ? (needsApproval ? "Send request" : "Confirm & pay") : STEP_LABEL[key]}
               </span>
             </button>
           ))}
         </div>
         <div className="mt-4 md:hidden">
           <p className="text-[13px] text-muted">
-            Step {step + 1} of {STEPS.length} · <span className="text-ink">{STEPS[step]}</span>
+            Step {step + 1} of {steps.length} · <span className="text-ink">{STEP_LABEL[current]}</span>
           </p>
           <div className="mt-2 h-[3px] rounded-full bg-hairline">
-            <div className="h-full rounded-full bg-ink transition-all duration-500" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
+            <div className="h-full rounded-full bg-ink transition-all duration-500" style={{ width: `${((step + 1) / steps.length) * 100}%` }} />
           </div>
         </div>
       </div>
 
       <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-16">
-        <div key={step} className="animate-fade-up min-w-0">
+        <div key={`${current}-${serviceId ?? ""}`} className="animate-fade-up min-w-0">
           {error && (
             <div role="alert" className="mb-8 rounded-2xl bg-danger-soft px-5 py-4 text-[15px] text-danger">
               {error}
             </div>
           )}
 
-          {/* ── Step 1: Session ── */}
-          {step === 0 && (
+          {/* ── Session: services, then that service's packages ── */}
+          {current === "session" && !service && (
             <>
-              <StepTitle title="Choose your session." lead="Every session includes guidance, professional retouching and a private online gallery." />
-              <div className="space-y-14">
-                {categories.map((cat) => (
-                  <section key={cat.id} id={`cat-${cat.slug}`} className="scroll-mt-28">
-                    <div className="mb-5 flex items-baseline justify-between gap-4 border-b border-hairline pb-3">
-                      <h3 className="display text-3xl">{cat.name}</h3>
-                      <p className="hidden text-[14px] text-muted sm:block">{cat.tagline}</p>
-                    </div>
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      {cat.packages.map((p) => {
-                        const selected = p.id === packageId;
-                        return (
-                          <button
-                            key={p.id}
-                            type="button"
-                            onClick={() => choosePackage(p.id)}
-                            className={cn(
-                              "group overflow-hidden rounded-3xl border bg-white text-left transition-all duration-300",
-                              selected ? "border-ink ring-1 ring-ink" : "border-hairline hover:border-line hover:shadow-[0_12px_40px_-12px_rgba(0,0,0,0.15)]",
-                            )}
-                          >
-                            <div className="img-zoom relative aspect-[16/10] overflow-hidden bg-mist">
-                              {p.coverImage && <Image src={p.coverImage} alt="" fill sizes="(min-width:640px) 30vw, 100vw" className="object-cover object-[50%_30%]" />}
-                              {selected && (
-                                <span className="absolute top-3 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-ink text-white">
-                                  <Check className="h-4 w-4" />
-                                </span>
-                              )}
-                            </div>
-                            <div className="p-5">
-                              <div className="flex items-baseline justify-between gap-3">
-                                <span className="display text-[1.75rem] leading-tight">{p.name}</span>
-                                <span className="font-semibold">{fmt(p.price)}</span>
-                              </div>
-                              <p className="mt-1 text-[14px] text-muted">
-                                {p.subtitle} · {formatDuration(p.durationMinutes)}
-                              </p>
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </section>
+              <StepTitle title="Choose your session." lead="Start with the kind of session you have in mind." />
+              <div className="grid gap-5 sm:grid-cols-2">
+                {services.map((s) => (
+                  <ServiceCard key={s.id} service={s} fmt={fmt} onChoose={() => chooseService(s.id)} />
                 ))}
               </div>
             </>
           )}
 
-          {/* ── Step 2: Add-ons ── */}
-          {step === 1 && pkg && (
+          {current === "session" && service && (
             <>
-              <StepTitle title="Make it yours." lead={`Optional extras for ${pkg.name}. You can always add more later.`} />
-              {pkgAddOns.length === 0 ? (
+              <button type="button" onClick={() => chooseService(null)} className="mb-6 flex items-center gap-1.5 text-[14px] text-muted hover:text-ink">
+                <ArrowLeft className="h-4 w-4" /> All sessions
+              </button>
+              <StepTitle title={service.name} lead={service.description ?? service.tagline ?? undefined} />
+              <div className="grid gap-4 md:grid-cols-3">
+                {service.packages.map((p) => (
+                  <PackageCard key={p.id} pkg={p} currency={currency} selected={p.id === packageId} onChoose={() => choosePackage(p.id)} />
+                ))}
+              </div>
+              <RequestLinks service={service} />
+            </>
+          )}
+
+          {/* ── Add-ons ── */}
+          {current === "addons" && item && (
+            <>
+              <StepTitle title="Make it yours." lead={`Optional extras for your ${pkg?.name ?? "session"}. You can always add more later.`} />
+              {itemAddOns.length === 0 ? (
                 <p className="rounded-2xl bg-mist p-6 text-muted">There are no add-ons for this session — continue to choose your date.</p>
               ) : (
                 <ul className="divide-y divide-hairline border-y border-hairline">
-                  {pkgAddOns.map((a) => {
+                  {itemAddOns.map((a) => {
                     const q = qty[a.id];
                     const on = q !== undefined;
                     return (
@@ -331,10 +434,10 @@ export function BookingWizard(props: Props) {
             </>
           )}
 
-          {/* ── Step 3: Date & time ── */}
-          {step === 2 && pkg && (
+          {/* ── Date & time ── */}
+          {current === "datetime" && item && (
             <>
-              <StepTitle title="Pick a date & time." lead={`${formatDuration(pkg.durationMinutes)} session · times shown in ${tzLabel}.`} />
+              <StepTitle title="Pick a date & time." lead={`${item.duration} session · times shown in ${tzLabel}.`} />
               <div className="grid gap-10 md:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)]">
                 <Calendar
                   month={month}
@@ -382,8 +485,8 @@ export function BookingWizard(props: Props) {
             </>
           )}
 
-          {/* ── Step 4: Details ── */}
-          {step === 3 && (
+          {/* ── Details & questionnaires ── */}
+          {current === "details" && (
             <>
               <StepTitle title="A little about you." lead="So we can confirm your booking and get in touch to plan your session." />
               <div className="grid gap-5 sm:grid-cols-2">
@@ -397,30 +500,37 @@ export function BookingWizard(props: Props) {
                   <input className="field" type="tel" autoComplete="tel" value={details.phone} onChange={(e) => setDetails({ ...details, phone: e.target.value })} />
                 </Field>
                 <Field label="Preferred location" optional>
-                  <input
-                    className="field"
-                    placeholder="Studio, beach, your home…"
-                    value={details.location}
-                    onChange={(e) => setDetails({ ...details, location: e.target.value })}
-                  />
+                  <input className="field" placeholder="Studio, park, your venue…" value={details.location} onChange={(e) => setDetails({ ...details, location: e.target.value })} />
                 </Field>
                 <div className="sm:col-span-2">
-                  <Field label="Anything we should know?" optional>
-                    <textarea
-                      className="field"
-                      rows={4}
-                      placeholder="The occasion, the mood you're after, who's coming…"
-                      value={details.notes}
-                      onChange={(e) => setDetails({ ...details, notes: e.target.value })}
-                    />
+                  <Field label="Anything else we should know?" optional>
+                    <textarea className="field" rows={3} value={details.notes} onChange={(e) => setDetails({ ...details, notes: e.target.value })} />
                   </Field>
                 </div>
               </div>
+
+              {forms.map((f) => (
+                <section key={f.id} className="mt-12 border-t border-hairline pt-10">
+                  <h3 className="display text-3xl">{f.name}</h3>
+                  {f.intro && <p className="mt-2 text-[15px] text-muted">{f.intro}</p>}
+                  <div className="mt-6 grid gap-5">
+                    {f.questions.map((q) => {
+                      const value = answers[f.id]?.[q.id] ?? "";
+                      const set = (v: string) => setAnswers((a) => ({ ...a, [f.id]: { ...a[f.id], [q.id]: v } }));
+                      return (
+                        <Field key={q.id} label={q.label} optional={!q.required} error={touched && q.required && !value.trim() ? "Please answer this question" : undefined}>
+                          <QuestionInput type={q.type} options={q.options} value={value} onChange={set} />
+                        </Field>
+                      );
+                    })}
+                  </div>
+                </section>
+              ))}
             </>
           )}
 
-          {/* ── Step 5: Agreement ── */}
-          {step === 4 && (
+          {/* ── Agreement ── */}
+          {current === "agreement" && (
             <>
               <StepTitle title="Review & sign." lead="Please read the session agreement below, then sign to continue." />
               {contractText ? (
@@ -432,7 +542,7 @@ export function BookingWizard(props: Props) {
               )}
               <label className="mt-8 flex cursor-pointer items-start gap-3 text-[15px]">
                 <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-1 h-4 w-4 accent-ink" />
-                <span>I have read and agree to the session agreement, including the non-refundable deposit and cancellation terms.</span>
+                <span>I have read and agree to the session agreement, including the deposit and cancellation terms.</span>
               </label>
               <div className="mt-8 grid gap-6 md:grid-cols-2">
                 <Field label="Type your full legal name">
@@ -449,18 +559,42 @@ export function BookingWizard(props: Props) {
             </>
           )}
 
-          {/* ── Step 6: Review & pay ── */}
-          {step === 5 && pkg && quote && slot && (
+          {/* ── Review & pay / send request ── */}
+          {current === "pay" && item && quote && slot && (
             <>
-              <StepTitle title="Confirm & pay deposit." lead="Your date is held while you complete payment." />
+              <StepTitle
+                title={needsApproval ? "Review & send request." : quote.deposit === 0 ? "Review & confirm." : "Confirm & pay deposit."}
+                lead={
+                  needsApproval
+                    ? "This session is confirmed personally by the studio. Nothing is charged now — once your request is approved, you'll receive a link to pay the deposit."
+                    : quote.deposit === 0
+                      ? "No deposit is due — your session is confirmed as soon as you submit."
+                      : "Your date is held while you complete payment."
+                }
+              />
               <dl className="divide-y divide-hairline rounded-3xl border border-hairline">
-                <Row label="Session" value={`${pkg.name} · ${formatDuration(pkg.durationMinutes)}`} onEdit={() => goTo(0)} />
-                <Row label="Date & time" value={`${formatDateKey(date!)} · ${formatHhmm(slot.time)} ${tzLabel}`} onEdit={() => goTo(2)} />
-                <Row label="Add-ons" value={quote.lines.length ? quote.lines.map((l) => (l.quantity > 1 ? `${l.name} × ${l.quantity}` : l.name)).join(", ") : "None"} onEdit={() => goTo(1)} />
-                <Row label="Your details" value={`${details.name} · ${details.email}${details.phone ? ` · ${details.phone}` : ""}`} onEdit={() => goTo(3)} />
-                <Row label="Agreement" value={`Signed by ${signedName}`} onEdit={() => goTo(4)} />
+                <Row label="Session" value={`${item.name} · ${item.duration}`} onEdit={isOffer ? undefined : () => goTo(0)} />
+                <Row label="Date & time" value={`${formatDateKey(date!)} · ${formatHhmm(slot.time)} ${tzLabel}`} onEdit={() => goTo(steps.indexOf("datetime"))} />
+                {!isOffer && (
+                  <Row
+                    label="Add-ons"
+                    value={quote.lines.length ? quote.lines.map((l) => (l.quantity > 1 ? `${l.name} × ${l.quantity}` : l.name)).join(", ") : "None"}
+                    onEdit={() => goTo(1)}
+                  />
+                )}
+                <Row label="Your details" value={`${details.name} · ${details.email}${details.phone ? ` · ${details.phone}` : ""}`} onEdit={() => goTo(steps.indexOf("details"))} />
+                <Row label="Agreement" value={`Signed by ${signedName}`} onEdit={() => goTo(steps.indexOf("agreement"))} />
               </dl>
+
+              {!isOffer && pkg && <DiscountField packageId={pkg.id} applied={discount} onApply={setDiscount} />}
+
               <div className="mt-8 rounded-3xl bg-mist p-6 md:p-8">
+                {quote.discount > 0 && (
+                  <div className="mb-2 flex justify-between text-[15px] text-ink-2">
+                    <span>Discount · {quote.discountLabel}</span>
+                    <span>−{fmt(quote.discount)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between text-[15px] text-ink-2">
                   <span>Total session price</span>
                   <span>{fmt(quote.total)}</span>
@@ -470,16 +604,21 @@ export function BookingWizard(props: Props) {
                   <span>{fmt(quote.balance)}</span>
                 </div>
                 <div className="mt-5 flex items-baseline justify-between border-t border-line pt-5">
-                  <span className="font-medium">Deposit due today</span>
-                  <span className="text-3xl font-semibold tracking-tight">{fmt(quote.deposit)}</span>
+                  <span className="font-medium">Due today</span>
+                  <span className="text-3xl font-semibold tracking-tight">{fmt(needsApproval ? 0 : quote.deposit)}</span>
                 </div>
+                {needsApproval && quote.deposit > 0 && (
+                  <p className="mt-2 text-right text-[13px] text-muted">Once your request is approved, a {fmt(quote.deposit)} deposit confirms your date.</p>
+                )}
               </div>
-              <p className="mt-5 flex items-center gap-2 text-[13px] text-muted">
-                <Lock className="h-3.5 w-3.5" />
-                {props.paymentMode === "stripe"
-                  ? "You'll be redirected to Stripe's secure checkout."
-                  : "Test mode — you'll be taken to a simulated checkout. No real payment is made."}
-              </p>
+              {!needsApproval && quote.deposit > 0 && (
+                <p className="mt-5 flex items-center gap-2 text-[13px] text-muted">
+                  <Lock className="h-3.5 w-3.5" />
+                  {props.paymentMode === "stripe"
+                    ? "You'll be redirected to Stripe's secure checkout."
+                    : "Test mode — you'll be taken to a simulated checkout. No real payment is made."}
+                </p>
+              )}
             </>
           )}
 
@@ -492,9 +631,9 @@ export function BookingWizard(props: Props) {
             ) : (
               <span />
             )}
-            {step > 0 && (
-              <button type="button" onClick={next} disabled={!canContinue || submitting} className="btn btn-primary btn-lg min-w-48">
-                {step === 5 ? (submitting ? "Redirecting to payment…" : `Pay ${quote ? fmt(quote.deposit) : ""} deposit`) : "Continue"}
+            {(step > 0 || isOffer) && (
+              <button type="button" onClick={next} disabled={!canContinue[current] || submitting} className="btn btn-primary btn-lg min-w-48">
+                {current === "pay" ? (submitting ? (needsApproval ? "Sending…" : "One moment…") : finalLabel) : "Continue"}
               </button>
             )}
           </div>
@@ -503,13 +642,13 @@ export function BookingWizard(props: Props) {
         {/* Summary */}
         <aside className="hidden lg:block">
           <div className="sticky top-28">
-            <Summary pkg={pkg} quote={quote} date={date} slot={slot} fmt={fmt} tzLabel={tzLabel} />
+            <Summary item={item} quote={quote} date={date} slot={slot} fmt={fmt} tzLabel={tzLabel} needsApproval={needsApproval} />
           </div>
         </aside>
       </div>
 
       {/* Mobile bottom bar */}
-      {(step > 0 || pkg) && (
+      {(step > 0 || item) && (
         <div className="glass fixed inset-x-0 bottom-0 z-40 border-t border-black/[0.06] px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
           <div className="flex items-center gap-4">
             {step > 0 && (
@@ -518,18 +657,20 @@ export function BookingWizard(props: Props) {
               </button>
             )}
             <div className="min-w-0 flex-1 text-[13px] leading-tight">
-              {quote ? (
+              {quote && item ? (
                 <>
-                  <p className="truncate text-muted">{pkg?.name} · {fmt(quote.total)}</p>
-                  <p className="font-medium">Deposit {fmt(quote.deposit)}</p>
+                  <p className="truncate text-muted">
+                    {pkg?.name ?? item.name} · {fmt(quote.total)}
+                  </p>
+                  <p className="font-medium">{needsApproval ? "Request · no charge yet" : `Due today ${fmt(quote.deposit)}`}</p>
                 </>
               ) : (
                 <p className="text-muted">Choose a session</p>
               )}
             </div>
-            {step > 0 && (
-              <button type="button" onClick={next} disabled={!canContinue || submitting} className="btn btn-primary shrink-0">
-                {step === 5 ? (submitting ? "Redirecting…" : "Pay deposit") : "Continue"}
+            {(step > 0 || isOffer) && (
+              <button type="button" onClick={next} disabled={!canContinue[current] || submitting} className="btn btn-primary shrink-0">
+                {current === "pay" ? (submitting ? "One moment…" : needsApproval ? "Send request" : quote?.deposit === 0 ? "Confirm" : "Pay deposit") : "Continue"}
               </button>
             )}
           </div>
@@ -547,11 +688,183 @@ function omit<T extends Record<string, unknown>>(obj: T, key: string): T {
   return copy;
 }
 
+function ServiceCard({ service, fmt, onChoose }: { service: WizardService; fmt: (c: number) => string; onChoose: () => void }) {
+  const bookable = service.mode === "BOOKABLE" && service.packages.length > 0;
+  const request = service.requests[0];
+  const inner = (
+    <>
+      <div className="img-zoom relative aspect-[4/3] overflow-hidden bg-mist">
+        {service.coverImage && <Image src={service.coverImage} alt="" fill sizes="(min-width:1024px) 30vw, (min-width:640px) 45vw, 100vw" className="object-cover object-[50%_30%]" />}
+      </div>
+      <div className="flex flex-1 flex-col p-6">
+        <h3 className="display text-[2rem] leading-tight">{service.name}</h3>
+        {service.description && <p className="mt-2 line-clamp-3 text-[15px] text-muted">{service.description}</p>}
+        <div className="mt-auto flex items-center justify-between gap-3 pt-5">
+          <span className="text-[15px]">{bookable && service.fromPrice != null ? <>From <span className="font-semibold">{fmt(service.fromPrice)}</span></> : <span className="text-muted">Custom pricing</span>}</span>
+          <span className="link-arrow text-[14px]">{bookable ? "View packages" : (request?.label ?? "Enquire")}</span>
+        </div>
+      </div>
+    </>
+  );
+  const cls = "group flex flex-col overflow-hidden rounded-3xl border border-hairline bg-white text-left transition-all duration-300 hover:border-line hover:shadow-[0_12px_40px_-12px_rgba(0,0,0,0.15)]";
+  if (bookable)
+    return (
+      <button type="button" onClick={onChoose} className={cls}>
+        {inner}
+      </button>
+    );
+  return (
+    <Link href={request ? `/request?type=${request.type}&service=${service.slug}` : "/contact"} className={cls}>
+      {inner}
+    </Link>
+  );
+}
+
+function PackageCard({ pkg, currency, selected, onChoose }: { pkg: WizardPackage; currency: string; selected: boolean; onChoose: () => void }) {
+  const cover = pkg.coverImage;
+  return (
+    <button
+      type="button"
+      onClick={onChoose}
+      className={cn(
+        "group flex flex-col overflow-hidden rounded-3xl border bg-white text-left transition-all duration-300",
+        selected ? "border-ink ring-1 ring-ink" : "border-hairline hover:border-line hover:shadow-[0_12px_40px_-12px_rgba(0,0,0,0.15)]",
+      )}
+    >
+      {cover && (
+        <div className="img-zoom relative aspect-[16/10] overflow-hidden bg-mist">
+          <Image src={cover} alt="" fill sizes="(min-width:768px) 22vw, 100vw" className="object-cover object-[50%_30%]" />
+        </div>
+      )}
+      <div className="flex flex-1 flex-col p-6">
+        <div className="flex items-start justify-between gap-3">
+          <span className="display text-[1.75rem] leading-tight">{pkg.name}</span>
+          {selected && (
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ink text-white">
+              <Check className="h-4 w-4" />
+            </span>
+          )}
+        </div>
+        <PriceTag price={pkg.price} salePrice={pkg.salePrice} saleLabel={pkg.saleLabel} currency={currency} className="mt-2" />
+        <p className="mt-1 text-[14px] text-muted">{pkg.duration}</p>
+        {pkg.subtitle && <p className="mt-3 text-[14px] text-ink-2">{pkg.subtitle}</p>}
+        {pkg.highlights.length > 0 && (
+          <ul className="mt-4 space-y-1.5 border-t border-hairline pt-4 text-[14px] text-ink-2">
+            {pkg.highlights.map((h) => (
+              <li key={h} className="flex gap-2.5">
+                <span className="mt-[9px] h-px w-2.5 shrink-0 bg-gold" />
+                {h}
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="mt-auto pt-6">
+          <span className={cn("btn btn-sm w-full", selected ? "btn-primary" : "btn-outline")}>{selected ? "Selected" : "Select"}</span>
+        </div>
+      </div>
+    </button>
+  );
+}
+
+function RequestLinks({ service }: { service: WizardService }) {
+  if (!service.requests.length) return null;
+  return (
+    <div className="mt-10 rounded-3xl bg-mist p-6 md:p-8">
+      <p className="font-medium">Looking for something different?</p>
+      <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-[15px]">
+        {service.requests.map((r) => (
+          <Link key={r.type} href={`/request?type=${r.type}&service=${service.slug}`} className="link-arrow">
+            {r.label}
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function DiscountField({ packageId, applied, onApply }: { packageId: string; applied: Applied | null; onApply: (d: Applied | null) => void }) {
+  const [code, setCode] = useState("");
+  const [open, setOpen] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  if (applied)
+    return (
+      <div className="mt-6 flex items-center justify-between gap-4 rounded-2xl border border-hairline px-5 py-3.5 text-[15px]">
+        <span className="flex items-center gap-2">
+          <Tag className="h-4 w-4 text-gold" /> {applied.label}
+        </span>
+        <button type="button" onClick={() => onApply(null)} className="text-[14px] text-muted hover:text-ink">
+          Remove
+        </button>
+      </div>
+    );
+  if (!open)
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="mt-6 text-[14px] text-muted underline-offset-4 hover:text-ink hover:underline">
+        Have a promo code?
+      </button>
+    );
+  const apply = () =>
+    start(async () => {
+      setMsg(null);
+      const res = await previewDiscount(packageId, code);
+      if (res.ok) onApply({ type: res.type, value: res.value, label: res.label, code: code.trim().toUpperCase() });
+      else setMsg(res.error);
+    });
+  return (
+    <div className="mt-6">
+      <div className="flex gap-2">
+        <input
+          className="field max-w-60 uppercase"
+          placeholder="Promo code"
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && code.trim() && !pending) {
+              e.preventDefault();
+              apply();
+            }
+          }}
+          aria-label="Promo code"
+        />
+        <button type="button" className="btn btn-outline" disabled={!code.trim() || pending} onClick={apply}>
+          {pending ? "Checking…" : "Apply"}
+        </button>
+      </div>
+      {msg && <p className="mt-2 text-[13px] text-danger">{msg}</p>}
+    </div>
+  );
+}
+
+function QuestionInput({ type, options, value, onChange }: { type: string; options?: string[]; value: string; onChange: (v: string) => void }) {
+  if (type === "long") return <textarea className="field" rows={3} value={value} onChange={(e) => onChange(e.target.value)} />;
+  if (type === "date") return <input className="field" type="date" value={value} onChange={(e) => onChange(e.target.value)} />;
+  if (type === "choice" || type === "yesno") {
+    const opts = type === "yesno" ? ["Yes", "No"] : (options ?? []);
+    return (
+      <span className="mt-1 flex flex-wrap gap-2">
+        {opts.map((o) => (
+          <button
+            key={o}
+            type="button"
+            onClick={() => onChange(value === o ? "" : o)}
+            className={cn("rounded-full border px-4 py-2 text-[14px] transition-colors", value === o ? "border-ink bg-ink text-white" : "border-line hover:border-ink")}
+            aria-pressed={value === o}
+          >
+            {o}
+          </button>
+        ))}
+      </span>
+    );
+  }
+  return <input className="field" value={value} onChange={(e) => onChange(e.target.value)} />;
+}
+
 function StepTitle({ title, lead }: { title: string; lead?: string }) {
   return (
     <div className="mb-10">
       <h2 className="display text-5xl md:text-6xl">{title}</h2>
-      {lead && <p className="mt-3 text-lg text-muted">{lead}</p>}
+      {lead && <p className="mt-3 max-w-2xl text-lg text-muted">{lead}</p>}
     </div>
   );
 }
@@ -568,50 +881,51 @@ function Field({ label, optional, error, children }: { label: string; optional?:
   );
 }
 
-function Row({ label, value, onEdit }: { label: string; value: string; onEdit: () => void }) {
+function Row({ label, value, onEdit }: { label: string; value: string; onEdit?: () => void }) {
   return (
     <div className="flex items-start gap-4 px-6 py-4">
       <dt className="w-28 shrink-0 text-[14px] text-muted">{label}</dt>
       <dd className="min-w-0 flex-1 text-[15px] break-words">{value}</dd>
-      <button type="button" onClick={onEdit} className="shrink-0 text-[14px] text-muted underline-offset-4 hover:text-ink hover:underline">
-        Edit
-      </button>
+      {onEdit && (
+        <button type="button" onClick={onEdit} className="shrink-0 text-[14px] text-muted underline-offset-4 hover:text-ink hover:underline">
+          Edit
+        </button>
+      )}
     </div>
   );
 }
 
 function Summary({
-  pkg,
+  item,
   quote,
   date,
   slot,
   fmt,
   tzLabel,
+  needsApproval,
 }: {
-  pkg: WizardPackage | null;
+  item: Bookable | null;
   quote: ReturnType<typeof computeQuote> | null;
   date: string | null;
   slot: Slot | null;
   fmt: (c: number) => string;
   tzLabel: string;
+  needsApproval: boolean;
 }) {
-  if (!pkg || !quote) {
-    return (
-      <div className="rounded-3xl bg-mist p-8 text-center text-[15px] text-muted">
-        Your booking summary will appear here.
-      </div>
-    );
+  if (!item || !quote) {
+    return <div className="rounded-3xl bg-mist p-8 text-center text-[15px] text-muted">Your booking summary will appear here.</div>;
   }
   return (
     <div className="overflow-hidden rounded-3xl bg-mist">
-      {pkg.coverImage && (
+      {item.coverImage && (
         <div className="relative aspect-[16/10]">
-          <Image src={pkg.coverImage} alt="" fill sizes="360px" className="object-cover object-[50%_30%]" />
+          <Image src={item.coverImage} alt="" fill sizes="360px" className="object-cover object-[50%_30%]" />
         </div>
       )}
       <div className="p-7">
-        <p className="display text-3xl">{pkg.name}</p>
-        <p className="mt-1 text-[14px] text-muted">{formatDuration(pkg.durationMinutes)}</p>
+        {item.serviceName && <p className="eyebrow">{item.serviceName}</p>}
+        <p className="display mt-1 text-3xl">{item.serviceName ? item.name.replace(`${item.serviceName} — `, "") : item.name}</p>
+        <p className="mt-1 text-[14px] text-muted">{item.duration}</p>
         {date && (
           <p className="mt-4 text-[14px] text-ink-2">
             {formatDateKey(date, "medium")}
@@ -619,9 +933,12 @@ function Summary({
           </p>
         )}
         <div className="mt-6 space-y-2.5 border-t border-line pt-5 text-[14px]">
-          <div className="flex justify-between">
-            <span className="text-ink-2">{pkg.name}</span>
-            <span>{fmt(quote.packagePrice)}</span>
+          <div className="flex justify-between gap-3">
+            <span className="text-ink-2">Session</span>
+            <span>
+              {item.price !== item.regularPrice && <span className="mr-2 text-muted line-through">{fmt(item.regularPrice)}</span>}
+              {fmt(quote.packagePrice)}
+            </span>
           </div>
           {quote.lines.map((l) => (
             <div key={l.addOnId} className="flex justify-between gap-3">
@@ -632,6 +949,12 @@ function Summary({
               <span>{fmt(l.total)}</span>
             </div>
           ))}
+          {quote.discount > 0 && (
+            <div className="flex justify-between gap-3 text-gold">
+              <span>{quote.discountLabel}</span>
+              <span>−{fmt(quote.discount)}</span>
+            </div>
+          )}
           <div className="flex justify-between border-t border-line pt-3 font-medium">
             <span>Total</span>
             <span>{fmt(quote.total)}</span>
@@ -639,11 +962,11 @@ function Summary({
         </div>
         <div className="mt-5 rounded-2xl bg-white p-4">
           <div className="flex items-baseline justify-between">
-            <span className="text-[14px]">Due today</span>
+            <span className="text-[14px]">{needsApproval ? "Due once approved" : "Due today"}</span>
             <span className="text-xl font-semibold">{fmt(quote.deposit)}</span>
           </div>
           <p className="mt-1 text-[12px] text-muted">
-            {depositLabel(pkg, fmt)} · balance {fmt(quote.balance)} at your session
+            {quote.deposit > 0 ? `${depositLabel(item, fmt)} · balance ${fmt(quote.balance)} at your session` : "No deposit required"}
           </p>
         </div>
       </div>
@@ -696,7 +1019,9 @@ function Calendar({
       </div>
       <div className="grid grid-cols-7 text-center text-[12px] font-medium text-faint">
         {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => (
-          <span key={i} className="pb-2">{d}</span>
+          <span key={i} className="pb-2">
+            {d}
+          </span>
         ))}
       </div>
       <div className={cn("grid grid-cols-7 gap-y-1 text-center transition-opacity", loading && "opacity-40")}>

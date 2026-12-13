@@ -9,7 +9,7 @@
 | Resend（Vercel Marketplace） | 寄送 Email | 每月約 3,000 封、每天 100 封 |
 | 金流 | 模擬結帳（`PAYMENT_PROVIDER=mock`） | 不需要 Stripe |
 
-> 程式已經準備好：每次部署會自動「建立／更新資料表 → 資料庫是空的才寫入 Demo 資料 → 建置網站」（`vercel.json` → `npm run vercel-build`）。重新部署**不會**清掉已經送出的預約。
+> 程式已經準備好：每次部署會自動「建立／更新資料表 → 資料庫是空的才寫入 Demo 資料 → 必要時把舊的服務目錄升級成新版（8 個服務 × Bronze／Silver／Golden）→ 建置網站」（`vercel.json` → `npm run vercel-build`）。重新部署**不會**清掉已經送出的預約。
 
 ---
 
@@ -51,14 +51,18 @@
 1. 專案 → **Deployments** → 最新一筆右側 **⋯ → Redeploy**。
 2. 在 Build Logs 會看到：
    - `All migrations have been successfully applied.`（建立資料表）
-   - `Seeded demo data.`（寫入 Demo 方案、作品集、範例預約）
+   - `Seeded demo data.`（寫入 Demo 服務與方案、作品集、範例預約）
+   - 已經部署過舊版的資料庫會多一行 `Catalogue upgraded to version 2: archived 4 old services, added 8.`：舊服務會被封存（舊預約保留），換成新的 8 個服務；之後每次部署都只會顯示 `Catalogue is up to date`。
 3. 部署完成後打開 `https://<專案名稱>.vercel.app`。
 
 ## 步驟 5：部署後設定（後台）
 
 1. 前往 `https://<專案名稱>.vercel.app/admin`，用步驟 1 的 `ADMIN_EMAIL` / `ADMIN_PASSWORD` 登入。
 2. **Settings → Studio → Email** 改成**你的 Resend 帳號 Email**——「有新預約／新詢問」的通知會寄到這裡（Demo 資料裡的 `hello@jcphotovisions.com` 目前收不到信）。
-3. 依需要調整營業時間、方案價格等（都會即時生效）。
+3. 依需要調整營業時間、方案價格等（都會即時生效）：
+   - **Services**：每個服務底下的 Bronze／Silver／Golden 方案——名稱、說明、價格、時長（可寫 *Half day* 之類的顯示文字）、訂金、張數與服裝／背景／地點數、限時優惠價、暫停接單。
+   - 服務層級：封面、發布／隱藏／草稿／封存、立即預約或人工審核、只接受諮詢或報價、自己的營業時間、合約與問卷、加購項目。
+   - **Discount codes**（優惠碼）、**Questionnaires**（預約問卷）、**Contracts**（可建多份合約並指定給服務或方案）。
 
 ## 步驟 6：完整測一次
 
@@ -67,6 +71,7 @@
 3. 信箱應收到：預約確認信（含收據與 `.ics` 行事曆檔）＋給工作室的新預約通知。
 4. 後台 **Bookings** 看得到這筆預約（狀態 Confirmed、已付訂金）；**Emails** 看得到每封信的寄送狀態。
 5. 前台 **Contact** 送一則訊息 → 收到自動回覆信，後台 **Inquiries** 看得到。
+6. **Proposal & Wedding Sessions** 頁面的 *Request a custom quote*、**Creativity Sessions** 的 *Request a collaboration* → 後台 **Inquiries** 打開該筆 → *Send offer* → 客戶收到專屬連結，選時間、簽約、付訂金。
 
 ---
 

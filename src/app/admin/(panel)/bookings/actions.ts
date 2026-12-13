@@ -5,7 +5,8 @@ import { z } from "zod";
 import type { ActionState } from "@/components/admin/action-form";
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { notifyBookingConfirmed, notifyPaymentReceipt } from "@/lib/email/notifications";
+import { notifyBookingApproved, notifyBookingConfirmed, notifyBookingDeclined, notifyPaymentReceipt } from "@/lib/email/notifications";
+import { getSettings } from "@/lib/settings";
 import { emailDeliveryEnabled } from "@/lib/email/send";
 import { toCents } from "@/lib/money";
 
@@ -38,6 +39,45 @@ export async function setBookingStatus(bookingId: string, status: "CONFIRMED" | 
   if (status === "CONFIRMED" && booking.status === "PENDING_PAYMENT") await notifyBookingConfirmed(bookingId);
   revalidatePath(`/admin/bookings/${bookingId}`);
   revalidatePath("/admin");
+}
+
+/** Approve a request: the client gets a link to pay the deposit (or is confirmed straight away when none is due). */
+export async function approveBooking(bookingId: string) {
+  await requireAdmin();
+  const booking = await prisma.booking.findUnique({ where: { id: bookingId } });
+  if (!booking || booking.status !== "REQUESTED") return;
+  const settings = await getSettings();
+  const now = new Date();
+  if (booking.depositAmount <= 0) {
+    await prisma.booking.update({ where: { id: bookingId }, data: { status: "CONFIRMED", approvedAt: now, confirmedAt: now } });
+    await notifyBookingConfirmed(bookingId);
+  } else {
+    await prisma.booking.update({
+      where: { id: bookingId },
+      // The client gets the usual window to pay, but never past the session itself.
+      data: {
+        status: "PENDING_PAYMENT",
+        approvedAt: now,
+        holdExpiresAt: new Date(Math.min(now.getTime() + settings.approvalPaymentHours * 3_600_000, booking.startAt.getTime())),
+      },
+    });
+    await notifyBookingApproved(bookingId);
+  }
+  revalidatePath(`/admin/bookings/${bookingId}`);
+  revalidatePath("/admin");
+}
+
+export async function declineBooking(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const bookingId = String(formData.get("bookingId") ?? "");
+  const reason = String(formData.get("reason") ?? "").trim().slice(0, 1000) || null;
+  const booking = await prisma.booking.findUnique({ where: { id: bookingId } });
+  if (!booking || booking.status !== "REQUESTED") return fail("This request has already been handled.");
+  await prisma.booking.update({ where: { id: bookingId }, data: { status: "DECLINED", declinedAt: new Date(), declineReason: reason } });
+  if (formData.get("notify") === "on") await notifyBookingDeclined(bookingId);
+  revalidatePath(`/admin/bookings/${bookingId}`);
+  revalidatePath("/admin");
+  return done("Request declined. The time is free again.");
 }
 
 const paymentSchema = z.object({

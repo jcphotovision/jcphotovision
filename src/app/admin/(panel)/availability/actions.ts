@@ -4,24 +4,20 @@ import { revalidatePath } from "next/cache";
 import type { ActionState } from "@/components/admin/action-form";
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { parseWeeklyHours } from "@/lib/hours";
 
 const ok = (message: string): ActionState => ({ ok: true, message, at: Date.now() });
 const fail = (message: string): ActionState => ({ ok: false, message, at: Date.now() });
-const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export async function saveWeeklyHours(_prev: ActionState, fd: FormData): Promise<ActionState> {
   await requireAdmin();
-  const rules: { weekday: number; startTime: string; endTime: string }[] = [];
-  for (let d = 0; d < 7; d++) {
-    if (fd.get(`open-${d}`) !== "on") continue;
-    const startTime = String(fd.get(`start-${d}`) ?? "");
-    const endTime = String(fd.get(`end-${d}`) ?? "");
-    if (!TIME.test(startTime) || !TIME.test(endTime) || startTime >= endTime) {
-      return fail(`Check the hours for ${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][d]} — the end must be after the start.`);
-    }
-    rules.push({ weekday: d, startTime, endTime });
-  }
-  await prisma.$transaction([prisma.availabilityRule.deleteMany({}), prisma.availabilityRule.createMany({ data: rules })]);
+  const parsed = parseWeeklyHours(fd);
+  if (!parsed.ok) return fail(parsed.error);
+  // Studio hours only — services with their own hours keep them.
+  await prisma.$transaction([
+    prisma.availabilityRule.deleteMany({ where: { serviceId: null } }),
+    prisma.availabilityRule.createMany({ data: parsed.rules }),
+  ]);
   revalidatePath("/admin/availability");
   return ok("Weekly hours saved.");
 }

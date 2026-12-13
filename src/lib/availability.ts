@@ -27,7 +27,23 @@ type Ctx = {
   busy: { startAt: Date; endAt: Date }[];
 };
 
-async function buildContext(fromKey: string, toKey: string, excludeBookingId?: string): Promise<Ctx> {
+type Scope = {
+  /** The service being booked: its own weekly hours apply when it has custom availability. */
+  serviceId?: string | null;
+  excludeBookingId?: string;
+};
+
+/** Weekly hours for a service: its own when it has custom availability, otherwise the studio hours. */
+async function rulesFor(serviceId?: string | null) {
+  const service = serviceId
+    ? await prisma.serviceCategory.findUnique({ where: { id: serviceId }, select: { customAvailability: true } })
+    : null;
+  return prisma.availabilityRule.findMany({
+    where: { isActive: true, serviceId: service?.customAvailability ? serviceId : null },
+  });
+}
+
+async function buildContext(fromKey: string, toKey: string, { serviceId, excludeBookingId }: Scope = {}): Promise<Ctx> {
   const s = await getSettings();
   const tz = s.timezone;
   const now = new Date();
@@ -35,15 +51,16 @@ async function buildContext(fromKey: string, toKey: string, excludeBookingId?: s
   const rangeEnd = zonedToUtc(addDaysToKey(toKey, 2), "00:00", tz);
 
   const [rules, blocked, busy] = await Promise.all([
-    prisma.availabilityRule.findMany({ where: { isActive: true } }),
+    rulesFor(serviceId),
     prisma.blockedDate.findMany({ where: { date: { gte: fromKey, lte: toKey } } }),
     prisma.booking.findMany({
       where: {
         id: excludeBookingId ? { not: excludeBookingId } : undefined,
         startAt: { lt: rangeEnd },
         endAt: { gt: rangeStart },
+        // One photographer: every service shares the same calendar.
         OR: [
-          { status: { in: ["CONFIRMED", "COMPLETED"] } },
+          { status: { in: ["CONFIRMED", "COMPLETED", "REQUESTED"] } },
           { status: "PENDING_PAYMENT", holdExpiresAt: { gt: now } },
         ],
       },
@@ -93,11 +110,11 @@ function slotsForDay(ctx: Ctx, dateKey: string, durationMinutes: number): Slot[]
 }
 
 /** All open slots for every day of a month ("YYYY-MM"). */
-export async function getMonthAvailability(month: string, durationMinutes: number) {
+export async function getMonthAvailability(month: string, durationMinutes: number, serviceId?: string | null) {
   const [y, m] = month.split("-").map(Number);
   const first = `${y}-${pad(m)}-01`;
   const last = `${y}-${pad(m)}-${pad(daysInMonth(y, m))}`;
-  const ctx = await buildContext(first, last);
+  const ctx = await buildContext(first, last, { serviceId });
   const days: Record<string, Slot[]> = {};
   for (let d = 1; d <= daysInMonth(y, m); d++) {
     const key = `${y}-${pad(m)}-${pad(d)}`;
@@ -108,9 +125,9 @@ export async function getMonthAvailability(month: string, durationMinutes: numbe
 }
 
 /** Server-side re-check that an exact start instant is still bookable. */
-export async function isSlotAvailable(startAt: Date, durationMinutes: number, excludeBookingId?: string) {
+export async function isSlotAvailable(startAt: Date, durationMinutes: number, scope: Scope = {}) {
   const s = await getSettings();
   const key = dateKeyInTz(startAt, s.timezone);
-  const ctx = await buildContext(key, key, excludeBookingId);
+  const ctx = await buildContext(key, key, scope);
   return slotsForDay(ctx, key, durationMinutes).some((slot) => slot.startAt === startAt.toISOString());
 }

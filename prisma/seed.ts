@@ -4,6 +4,7 @@
 import { PrismaClient, type Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { createHash } from "crypto";
+import { CATALOG_VERSION, DEFAULT_QUESTIONNAIRE, installDefaultCatalog, type InstalledPackage } from "./catalog";
 import { demo, demoUrl, type DemoKey } from "./demo-images";
 import { renderContract } from "../src/lib/contract";
 import { databaseUrl } from "../src/lib/database-url";
@@ -41,6 +42,9 @@ async function main(adminEmail: string, passwordHash: string) {
       minNoticeHours: 48,
       maxAdvanceDays: 270,
       holdMinutes: 30,
+      defaultDepositType: "FIXED",
+      defaultDepositValue: usd(50),
+      catalogVersion: CATALOG_VERSION,
       heroImage: img("moodyHero"),
       aboutImage: img("photographerAutumn"),
       aboutText:
@@ -74,208 +78,25 @@ async function main(adminEmail: string, passwordHash: string) {
     ],
   });
 
-  // ─── Services ────────────────────────────────────────────────────────
-  const portraits = await db.serviceCategory.create({
-    data: {
-      slug: "portraits",
-      name: "Portraits",
-      tagline: "The signature experience.",
-      description:
-        "Individual portrait sessions in the studio or on location — from quiet, natural-light portraits to fully styled editorial shoots.",
-      coverImage: img("blueLight"),
-      sortOrder: 1,
-    },
-  });
-  const couples = await db.serviceCategory.create({
-    data: {
-      slug: "couples",
-      name: "Couples & Engagement",
-      tagline: "Two people. One story.",
-      description: "Relaxed, guided sessions for couples — engagements, anniversaries, or simply because.",
-      coverImage: img("couplePiggyback"),
-      sortOrder: 2,
-    },
-  });
-  const family = await db.serviceCategory.create({
-    data: {
-      slug: "family-maternity",
-      name: "Family & Maternity",
-      tagline: "The years go fast. Keep them.",
-      description: "Warm, unposed portraits of the people who matter most — growing bellies, new arrivals and whole families.",
-      coverImage: img("familyBeach"),
-      sortOrder: 3,
-    },
-  });
-  const branding = await db.serviceCategory.create({
-    data: {
-      slug: "personal-branding",
-      name: "Personal Branding",
-      tagline: "Look like the expert you are.",
-      description: "Headshots and brand portraits for founders, creatives and professionals who want imagery with presence.",
-      coverImage: img("womanBlazer"),
-      sortOrder: 4,
-    },
-  });
-
-
-  const packageData: Prisma.PackageUncheckedCreateInput[] = [
-    {
-      slug: "essential-portrait",
-      categoryId: portraits.id,
-      name: "The Essential",
-      subtitle: "A focused portrait session",
-      description: "A relaxed one-hour session — perfect for a refreshed profile portrait or a first shoot together.",
-      price: usd(450),
-      durationMinutes: 60,
-      depositType: "PERCENT",
-      depositValue: 30,
-      inclusions: "60-minute session\nOne location, studio or outdoor\nTwo outfit changes\n15 retouched images\nPrivate online gallery\nDelivery within 2 weeks",
-      coverImage: img("womanWhiteBg"),
-      sortOrder: 1,
-    },
-    {
-      slug: "signature-portrait",
-      categoryId: portraits.id,
-      name: "The Signature",
-      subtitle: "Our most-loved portrait experience",
-      description:
-        "Two unhurried hours, a pre-session style consultation and a curated gallery of portraits that feel unmistakably you.",
-      price: usd(850),
-      durationMinutes: 120,
-      depositType: "PERCENT",
-      depositValue: 30,
-      inclusions:
-        "Pre-session style consultation\n2-hour session\nUp to two locations\nUnlimited outfit changes\n40 retouched images\nPrivate online gallery with downloads\nDelivery within 10 days",
-      coverImage: img("stripedGolden"),
-      isFeatured: true,
-      sortOrder: 2,
-    },
-    {
-      slug: "editorial-portrait",
-      categoryId: portraits.id,
-      name: "The Editorial",
-      subtitle: "Magazine-grade, fully styled",
-      description:
-        "A half-day production with creative direction, professional hair and makeup and a mood board built around you.",
-      price: usd(1600),
-      durationMinutes: 240,
-      depositType: "PERCENT",
-      depositValue: 40,
-      inclusions:
-        "Creative direction & mood board\nProfessional hair & makeup\n4-hour studio production\nStyling assistance on set\n60 retouched images\n3 fine-art retouched hero images\nPrivate online gallery with downloads",
-      coverImage: img("whiteBlouse"),
-      sortOrder: 3,
-    },
-    {
-      slug: "couples-session",
-      categoryId: couples.id,
-      name: "Couples Session",
-      subtitle: "Golden hour, together",
-      description: "Ninety minutes of guided, natural moments timed for the most beautiful light of the day.",
-      price: usd(650),
-      durationMinutes: 90,
-      depositType: "PERCENT",
-      depositValue: 30,
-      inclusions: "90-minute golden-hour session\nOne location\nLocation scouting help\n35 retouched images\nPrivate online gallery",
-      coverImage: img("couplePiggyback"),
-      sortOrder: 1,
-    },
-    {
-      slug: "engagement-story",
-      categoryId: couples.id,
-      name: "Engagement Story",
-      subtitle: "Two locations, one love story",
-      description: "An extended session across two meaningful places — ideal for save-the-dates and announcements.",
-      price: usd(1100),
-      durationMinutes: 180,
-      depositType: "PERCENT",
-      depositValue: 30,
-      inclusions:
-        "3-hour session\nTwo locations\nOutfit change between locations\n60 retouched images\nSave-the-date design\nPrivate online gallery",
-      coverImage: img("coupleField"),
-      isFeatured: true,
-      sortOrder: 2,
-    },
-    {
-      slug: "family-session",
-      categoryId: family.id,
-      name: "Family Session",
-      subtitle: "Everyone, together",
-      description: "Playful, unposed family portraits — at home, at the beach or in the studio. Up to six people.",
-      price: usd(550),
-      durationMinutes: 75,
-      depositType: "PERCENT",
-      depositValue: 30,
-      inclusions: "75-minute session\nUp to 6 family members\nOne location\n30 retouched images\nPrivate online gallery",
-      coverImage: img("familyBeach"),
-      sortOrder: 1,
-    },
-    {
-      slug: "maternity-session",
-      categoryId: family.id,
-      name: "Maternity Session",
-      subtitle: "Celebrate the becoming",
-      description: "Soft, elegant maternity portraits with access to our client wardrobe of gowns.",
-      price: usd(600),
-      durationMinutes: 90,
-      depositType: "PERCENT",
-      depositValue: 30,
-      inclusions: "90-minute studio or outdoor session\nAccess to client wardrobe\nPartner & sibling portraits included\n30 retouched images\nPrivate online gallery",
-      coverImage: img("maternity"),
-      sortOrder: 2,
-    },
-    {
-      slug: "headshot-express",
-      categoryId: branding.id,
-      name: "Headshot Express",
-      subtitle: "Polished in thirty minutes",
-      description: "A quick, efficient studio headshot session for LinkedIn, press and speaker profiles.",
-      price: usd(250),
-      durationMinutes: 30,
-      depositType: "FIXED",
-      depositValue: usd(100),
-      inclusions: "30-minute studio session\nTwo backdrop options\n5 retouched headshots\n48-hour delivery",
-      coverImage: img("manHeadshot"),
-      sortOrder: 1,
-    },
-    {
-      slug: "brand-story",
-      categoryId: branding.id,
-      name: "Brand Story",
-      subtitle: "A full library of brand imagery",
-      description:
-        "A half-day session capturing portraits, workspace and detail shots — a year of content for your website and socials.",
-      price: usd(1200),
-      durationMinutes: 180,
-      depositType: "PERCENT",
-      depositValue: 40,
-      inclusions:
-        "Brand discovery call\n3-hour session\nUp to two locations\nPortraits, lifestyle & detail shots\n75 retouched images\nCommercial usage licence",
-      coverImage: img("womanBlazer"),
-      isFeatured: true,
-      sortOrder: 2,
-    },
+  // ─── Add-ons, questionnaire & services ───────────────────────────────
+  // Add-ons are examples only — edit or remove them in Dashboard → Add-ons.
+  const addOnData = [
+    { name: "Hair & Makeup Artist", description: "A professional artist for camera-ready hair and makeup.", price: usd(180), sortOrder: 1 },
+    { name: "Extra Hour", description: "More time, more looks, more locations.", price: usd(250), unitLabel: "per hour", allowQuantity: true, maxQuantity: 3, sortOrder: 2 },
+    { name: "Additional Look", description: "An extra outfit and setup change.", price: usd(80), unitLabel: "per look", allowQuantity: true, maxQuantity: 4, sortOrder: 3 },
+    { name: "Extra Retouched Images", description: "Add images to your final selection.", price: usd(25), unitLabel: "per image", allowQuantity: true, maxQuantity: 30, sortOrder: 4 },
+    { name: "Rush Delivery", description: "Your gallery in 72 hours.", price: usd(200), sortOrder: 5 },
+    { name: "Fine Art Print Set", description: "Five 8×10 archival prints on cotton rag paper, boxed.", price: usd(220), sortOrder: 6 },
   ];
-  const packages: Record<string, { id: string; name: string; price: number; durationMinutes: number; depositType: "PERCENT" | "FIXED"; depositValue: number }> = {};
-  for (const data of packageData) {
-    const p = await db.package.create({ data });
-    packages[p.slug] = p;
-  }
+  const addOnIds: string[] = [];
+  for (const data of addOnData) addOnIds.push((await db.addOn.create({ data })).id);
+  const questionnaire = await db.questionnaire.create({ data: DEFAULT_QUESTIONNAIRE });
 
-  const allPkgIds = Object.values(packages).map((p) => ({ id: p.id }));
-  const pick = (...slugs: string[]) => slugs.map((s) => ({ id: packages[s].id }));
-  const addOns = [
-    { name: "Hair & Makeup Artist", description: "A professional artist for camera-ready hair and makeup.", price: usd(180), sortOrder: 1, packages: pick("essential-portrait", "signature-portrait", "couples-session", "engagement-story", "maternity-session", "family-session", "brand-story", "headshot-express") },
-    { name: "Extra Hour", description: "More time, more looks, more locations.", price: usd(250), unitLabel: "per hour", allowQuantity: true, maxQuantity: 3, sortOrder: 2, packages: allPkgIds.filter((p) => p.id !== packages["headshot-express"].id) },
-    { name: "Additional Look", description: "An extra outfit and setup change.", price: usd(80), unitLabel: "per look", allowQuantity: true, maxQuantity: 4, sortOrder: 3, packages: pick("essential-portrait", "headshot-express", "family-session") },
-    { name: "Extra Retouched Images", description: "Add images to your final selection.", price: usd(25), unitLabel: "per image", allowQuantity: true, maxQuantity: 30, sortOrder: 4, packages: allPkgIds },
-    { name: "Rush Delivery", description: "Your gallery in 72 hours.", price: usd(200), sortOrder: 5, packages: allPkgIds },
-    { name: "Fine Art Print Set", description: "Five 8×10 archival prints on cotton rag paper, boxed.", price: usd(220), sortOrder: 6, packages: allPkgIds },
-    { name: "Heirloom Linen Album", description: "A 10×10 lay-flat linen album with 20 spreads.", price: usd(650), sortOrder: 7, packages: pick("signature-portrait", "editorial-portrait", "engagement-story", "family-session", "maternity-session") },
-  ];
-  for (const { packages: links, ...data } of addOns) {
-    await db.addOn.create({ data: { ...data, packages: { connect: links } } });
-  }
+  const services = await installDefaultCatalog(db, { addOnIds, questionnaireIds: [questionnaire.id] });
+  const svc = (slug: string) => services[slug].id;
+  const packages: Record<string, InstalledPackage & { serviceId: string; serviceName: string }> = {};
+  for (const service of Object.values(services))
+    for (const p of service.packages) packages[p.slug] = { ...p, serviceId: service.id, serviceName: service.name };
 
   // ─── Portfolio ───────────────────────────────────────────────────────
   const collections: { slug: string; title: string; subtitle: string; description: string; location: string; categoryId: string; cover: DemoKey; featured?: boolean; images: DemoKey[] }[] = [
@@ -285,7 +106,7 @@ async function main(adminEmail: string, passwordHash: string) {
       subtitle: "Studio portraits",
       description: "A study in shadow and stillness — portraits made with a single window and a lot of patience.",
       location: "Los Angeles studio",
-      categoryId: portraits.id,
+      categoryId: svc("studio-sessions"),
       cover: "darkPortrait",
       featured: true,
       images: ["darkPortrait", "blueLight", "moodyHero", "whiteTurtleneck", "bwWoman", "purpleLight", "bwMan", "moodyMan"],
@@ -296,7 +117,7 @@ async function main(adminEmail: string, passwordHash: string) {
       subtitle: "Natural light portraits",
       description: "Sun-warmed portraits made in the last hour of daylight, when everything softens.",
       location: "Malibu & Topanga Canyon",
-      categoryId: portraits.id,
+      categoryId: svc("outdoor-sessions"),
       cover: "sunlitBlonde",
       featured: true,
       images: ["sunlitBlonde", "goldenBlonde", "stripedGolden", "redHair", "denimField", "bobOutdoor", "blondeWindow", "seaSky", "laughingDenim"],
@@ -307,7 +128,7 @@ async function main(adminEmail: string, passwordHash: string) {
       subtitle: "Editorial portraits",
       description: "Bold backdrops, saturated wardrobe and faces that hold their own against both.",
       location: "Studio & downtown LA",
-      categoryId: portraits.id,
+      categoryId: svc("creativity-sessions"),
       cover: "pinkBackdrop",
       featured: true,
       images: ["pinkBackdrop", "redBackdrop", "redHairBlue", "denimPink", "pinkWall", "whiteBlouse", "yellowWall", "curlyPink", "pinkFashion", "freckles", "tealEyes"],
@@ -318,7 +139,7 @@ async function main(adminEmail: string, passwordHash: string) {
       subtitle: "Men's portraiture",
       description: "Confident, understated portraits for men who usually hate having their picture taken.",
       location: "Los Angeles",
-      categoryId: portraits.id,
+      categoryId: svc("studio-sessions"),
       cover: "manBeard",
       images: ["manBeard", "manGreenEyes", "manSmile", "manScarf", "manSuitDark", "manWhiteTee", "manHat", "manDarkSmile", "manHeadshotAsian", "manGreenBeanie"],
     },
@@ -328,7 +149,7 @@ async function main(adminEmail: string, passwordHash: string) {
       subtitle: "Couples & engagements",
       description: "Laughter, quiet moments and the in-between — couples photographed as they really are.",
       location: "Santa Monica & Joshua Tree",
-      categoryId: couples.id,
+      categoryId: svc("proposal-wedding-sessions"),
       cover: "coupleSunsetGrass",
       featured: true,
       images: ["coupleSunsetGrass", "couplePiggyback", "coupleField", "coupleBeach", "coupleHands", "coupleBikes", "coupleSilhouette", "coupleRings"],
@@ -339,7 +160,7 @@ async function main(adminEmail: string, passwordHash: string) {
       subtitle: "Family & maternity",
       description: "Unposed afternoons with families, new parents and the littlest ones.",
       location: "Pasadena & the coast",
-      categoryId: family.id,
+      categoryId: svc("outdoor-sessions"),
       cover: "motherChild",
       images: ["motherChild", "familyBeach", "maternity", "familySunset", "momKids", "dadKids", "babyEating", "babySleeping"],
     },
@@ -349,7 +170,7 @@ async function main(adminEmail: string, passwordHash: string) {
       subtitle: "Personal branding",
       description: "Founders, creatives and executives — portraits with presence for the people behind the brand.",
       location: "Studio & on location",
-      categoryId: branding.id,
+      categoryId: svc("headshot-sessions"),
       cover: "womanBlazer",
       images: ["womanBlazer", "manSuitCafe", "womanWhiteBg", "manGlassesArms", "womanDarkHair", "manHeadshot", "womanShirt", "manGrey"],
     },
@@ -400,15 +221,15 @@ async function main(adminEmail: string, passwordHash: string) {
     paid: "deposit" | "full" | "none";
     location?: string;
   }[] = [
-    { client: { name: "Olivia Bennett", email: "olivia.bennett@example.com", phone: "+1 310 555 0101" }, pkg: "signature-portrait", dayOffset: -112, time: "16:00", status: "COMPLETED", paid: "full", location: "Malibu" },
-    { client: { name: "Marcus Lee", email: "marcus.lee@example.com", phone: "+1 213 555 0144" }, pkg: "headshot-express", dayOffset: -80, time: "11:00", status: "COMPLETED", paid: "full", location: "Studio" },
-    { client: { name: "Hannah & Theo Park", email: "hannah.park@example.com", phone: "+1 626 555 0190" }, pkg: "maternity-session", dayOffset: -52, time: "10:30", status: "COMPLETED", paid: "full", location: "Studio" },
-    { client: { name: "Sofia Ramirez", email: "sofia.ramirez@example.com", phone: "+1 424 555 0123" }, pkg: "editorial-portrait", dayOffset: -24, time: "10:00", status: "COMPLETED", paid: "full", location: "Studio" },
-    { client: { name: "The Nguyen Family", email: "linh.nguyen@example.com", phone: "+1 562 555 0177" }, pkg: "family-session", dayOffset: -9, time: "16:30", status: "COMPLETED", paid: "full", location: "Crystal Cove" },
-    { client: { name: "Emma Collins", email: "emma.collins@example.com", phone: "+1 310 555 0165" }, pkg: "couples-session", dayOffset: 5, time: "16:30", status: "CONFIRMED", paid: "deposit", location: "Santa Monica Pier" },
-    { client: { name: "Daniel Okafor", email: "daniel.okafor@example.com", phone: "+1 818 555 0110" }, pkg: "brand-story", dayOffset: 11, time: "10:00", status: "CONFIRMED", paid: "deposit", location: "Arts District" },
-    { client: { name: "Grace Kim", email: "grace.kim@example.com", phone: "+1 213 555 0188" }, pkg: "signature-portrait", dayOffset: 18, time: "15:00", status: "CONFIRMED", paid: "deposit", location: "Topanga Canyon" },
-    { client: { name: "Ava Thompson", email: "ava.thompson@example.com", phone: "+1 310 555 0133" }, pkg: "essential-portrait", dayOffset: 26, time: "11:00", status: "CONFIRMED", paid: "deposit", location: "Studio" },
+    { client: { name: "Olivia Bennett", email: "olivia.bennett@example.com", phone: "+1 310 555 0101" }, pkg: "outdoor-sessions-silver", dayOffset: -112, time: "16:00", status: "COMPLETED", paid: "full", location: "Malibu" },
+    { client: { name: "Marcus Lee", email: "marcus.lee@example.com", phone: "+1 213 555 0144" }, pkg: "headshot-sessions-bronze", dayOffset: -80, time: "11:00", status: "COMPLETED", paid: "full", location: "Studio" },
+    { client: { name: "Hannah & Theo Park", email: "hannah.park@example.com", phone: "+1 626 555 0190" }, pkg: "studio-sessions-silver", dayOffset: -52, time: "10:30", status: "COMPLETED", paid: "full", location: "Studio" },
+    { client: { name: "Sofia Ramirez", email: "sofia.ramirez@example.com", phone: "+1 424 555 0123" }, pkg: "creativity-sessions-golden", dayOffset: -24, time: "10:00", status: "COMPLETED", paid: "full", location: "Studio" },
+    { client: { name: "The Nguyen Family", email: "linh.nguyen@example.com", phone: "+1 562 555 0177" }, pkg: "outdoor-sessions-bronze", dayOffset: -9, time: "16:30", status: "COMPLETED", paid: "full", location: "Crystal Cove" },
+    { client: { name: "Emma Collins", email: "emma.collins@example.com", phone: "+1 310 555 0165" }, pkg: "proposal-wedding-sessions-silver", dayOffset: 5, time: "16:30", status: "CONFIRMED", paid: "deposit", location: "Santa Monica Pier" },
+    { client: { name: "Daniel Okafor", email: "daniel.okafor@example.com", phone: "+1 818 555 0110" }, pkg: "creativity-sessions-silver", dayOffset: 11, time: "10:00", status: "CONFIRMED", paid: "deposit", location: "Arts District" },
+    { client: { name: "Grace Kim", email: "grace.kim@example.com", phone: "+1 213 555 0188" }, pkg: "outdoor-sessions-silver", dayOffset: 18, time: "15:00", status: "CONFIRMED", paid: "deposit", location: "Topanga Canyon" },
+    { client: { name: "Ava Thompson", email: "ava.thompson@example.com", phone: "+1 310 555 0133" }, pkg: "studio-sessions-bronze", dayOffset: 26, time: "11:00", status: "CONFIRMED", paid: "deposit", location: "Studio" },
   ];
 
   for (const b of demoBookings) {
@@ -417,14 +238,14 @@ async function main(adminEmail: string, passwordHash: string) {
     const startAt = zonedToUtc(dateKey, b.time, TZ);
     const endAt = new Date(startAt.getTime() + pkg.durationMinutes * 60_000);
     const total = pkg.price;
-    const deposit = pkg.depositType === "FIXED" ? pkg.depositValue : Math.round((total * pkg.depositValue) / 100);
+    const deposit = Math.min(usd(50), total);
     const client = await db.client.create({ data: b.client });
     const signedAt = new Date(startAt.getTime() - 30 * 86_400_000);
     const body = renderContract(CONTRACT_TEMPLATE, {
       business_name: "Jcphotovisions",
       client_name: b.client.name,
       client_email: b.client.email,
-      package_name: pkg.name,
+      package_name: `${pkg.serviceName} — ${pkg.name}`,
       session_date: formatDate(startAt, TZ),
       session_time: formatTime(startAt, TZ),
       duration: `${pkg.durationMinutes} minutes`,
@@ -445,11 +266,13 @@ async function main(adminEmail: string, passwordHash: string) {
         reference: generateReference(),
         clientId: client.id,
         packageId: pkg.id,
+        serviceId: pkg.serviceId,
+        serviceName: pkg.serviceName,
         status: b.status,
         startAt,
         endAt,
         location: b.location,
-        packageName: pkg.name,
+        packageName: `${pkg.serviceName} — ${pkg.name}`,
         packagePrice: pkg.price,
         addOnsTotal: 0,
         total,
@@ -479,13 +302,15 @@ async function main(adminEmail: string, passwordHash: string) {
 
   await db.inquiry.createMany({
     data: [
-      { name: "Chloe Martin", email: "chloe.martin@example.com", service: "Portraits", eventDate: "Late January", message: "Hi there! I'd love a styled portrait session for my 30th birthday. Do you have availability on a weekend in late January?" },
-      { name: "Ryan Patel", email: "ryan.patel@example.com", service: "Personal Branding", message: "Looking for team headshots for 8 people at our office. Can you quote for on-location?" },
-      { name: "Mia Lopez", email: "mia.lopez@example.com", service: "Family & Maternity", eventDate: "March", message: "Due in April — would love maternity photos in March, ideally outdoors.", status: "REPLIED" },
+      { name: "Chloe Martin", email: "chloe.martin@example.com", service: "Studio Sessions", serviceId: svc("studio-sessions"), eventDate: "Late January", message: "Hi there! I'd love a styled portrait session for my 30th birthday. Do you have availability on a weekend in late January?" },
+      { name: "Ryan Patel", email: "ryan.patel@example.com", service: "Headshot Sessions", serviceId: svc("headshot-sessions"), message: "Looking for team headshots for 8 people at our office. Can you quote for on-location?" },
+      { name: "Jordan & Priya", email: "jordan.priya@example.com", kind: "QUOTE", service: "Proposal & Wedding Sessions", serviceId: svc("proposal-wedding-sessions"), eventDate: "June 2027", message: "We're planning an intimate wedding for about 30 guests and would love a custom quote for ceremony and portraits.", details: [{ label: "Guests", value: "About 30" }, { label: "Coverage", value: "Ceremony and portraits, around 5 hours" }] },
+      { name: "Nina Alvarez", email: "nina.alvarez@example.com", kind: "COLLABORATION", service: "Creativity Sessions", serviceId: svc("creativity-sessions"), message: "I'm a stylist putting together a spring editorial and would love to collaborate on a shoot.", details: [{ label: "Portfolio", value: "instagram.com/nina.styles" }, { label: "Concept", value: "Soft pastel spring editorial, two looks" }, { label: "Compensation", value: "Open to discuss" }] },
+      { name: "Mia Lopez", email: "mia.lopez@example.com", service: "Outdoor Sessions", serviceId: svc("outdoor-sessions"), eventDate: "March", message: "Due in April — would love maternity photos in March, ideally outdoors.", status: "REPLIED" },
     ],
   });
 
-  console.log(`Seeded: ${Object.keys(packages).length} packages, ${collections.length} collections, ${demoBookings.length} bookings.`);
+  console.log(`Seeded: ${Object.keys(services).length} services, ${Object.keys(packages).length} packages, ${collections.length} collections, ${demoBookings.length} bookings.`);
   console.log(`Admin login: ${adminEmail} (password from ADMIN_PASSWORD in .env)`);
 }
 

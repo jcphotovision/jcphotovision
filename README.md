@@ -1,6 +1,6 @@
 # Jcphotovisions
 
-An all-in-one platform for a portrait photography studio: portfolio, services & pricing, online booking with add-ons, e-signed contracts, deposit payments, and a private studio dashboard.
+An all-in-one platform for a portrait photography studio: portfolio, services with nested Bronze / Silver / Golden packages, online booking with add-ons, questionnaires, discount codes, e-signed contracts, deposit payments, quote / consultation / collaboration requests, and a private studio dashboard.
 
 Built with Next.js 16 (App Router), TypeScript, Tailwind CSS v4, Prisma and PostgreSQL.
 
@@ -13,6 +13,8 @@ npm run db:seed
 npm run dev                     # http://localhost:3000 — dashboard at /admin
 ```
 
+- Services, packages, prices, durations, deposits, add-ons, questionnaires, contracts and discount codes are all edited in the dashboard (`/admin/services`).
+- `npm run db:upgrade` moves a database seeded before December 2026 onto the current service catalogue (deploys run it automatically; it does nothing once done).
 - Payments run in simulated mode (`PAYMENT_PROVIDER=mock`) until Stripe test keys are added.
 - Emails (inquiry auto-replies, booking confirmations, receipts) are saved for preview at `/admin/emails` until `RESEND_API_KEY` and `EMAIL_FROM` are set.
 - All imagery is Unsplash demo photography (`prisma/demo-images.ts`) — replace it from the dashboard before launch.

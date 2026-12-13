@@ -68,10 +68,12 @@ export function EmailStatusBadge({ status }: { status: string }) {
 }
 
 const BOOKING_STATUS: Record<string, { label: string; tone: keyof typeof TONES }> = {
+  REQUESTED: { label: "Awaiting approval", tone: "gold" },
   PENDING_PAYMENT: { label: "Awaiting deposit", tone: "warning" },
   CONFIRMED: { label: "Confirmed", tone: "success" },
   COMPLETED: { label: "Completed", tone: "neutral" },
   CANCELLED: { label: "Cancelled", tone: "danger" },
+  DECLINED: { label: "Declined", tone: "neutral" },
 };
 
 export function BookingStatusBadge({ status, expired }: { status: string; expired?: boolean }) {

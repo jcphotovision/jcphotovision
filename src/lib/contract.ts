@@ -7,6 +7,7 @@ export const CONTRACT_PLACEHOLDERS = [
   { key: "business_name", label: "Studio name" },
   { key: "client_name", label: "Client full name" },
   { key: "client_email", label: "Client email" },
+  { key: "service_name", label: "Service name" },
   { key: "package_name", label: "Package name" },
   { key: "session_date", label: "Session date" },
   { key: "session_time", label: "Session start time" },
@@ -76,8 +77,10 @@ export function buildContractVars(o: {
   businessName: string;
   clientName: string;
   clientEmail: string;
+  serviceName?: string | null;
   packageName: string;
   durationMinutes: number;
+  durationLabel?: string | null;
   startAt: Date;
   timezone: string;
   currency: string;
@@ -92,10 +95,11 @@ export function buildContractVars(o: {
     business_name: o.businessName,
     client_name: o.clientName,
     client_email: o.clientEmail,
+    service_name: o.serviceName ?? undefined,
     package_name: o.packageName,
     session_date: formatDate(o.startAt, o.timezone),
     session_time: formatTime(o.startAt, o.timezone),
-    duration: formatDuration(o.durationMinutes),
+    duration: o.durationLabel?.trim() || formatDuration(o.durationMinutes),
     location: o.location?.trim() || undefined,
     add_ons: o.lines.length ? o.lines.map((l) => (l.quantity > 1 ? `${l.name} × ${l.quantity}` : l.name)).join(", ") : "None",
     total: fmt(o.total),

@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Contact" };
 export default async function ContactPage() {
   const [settings, categories] = await Promise.all([
     getSettings(),
-    prisma.serviceCategory.findMany({ where: { isActive: true }, orderBy: { sortOrder: "asc" }, select: { name: true } }),
+    prisma.serviceCategory.findMany({ where: { status: "PUBLISHED" }, orderBy: { sortOrder: "asc" }, select: { name: true } }),
   ]);
 
   return (

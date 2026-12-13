@@ -37,7 +37,7 @@ export function SiteFooter({ businessName, email, phone, location, instagram, ca
             <ul className="space-y-2.5 text-ink-2">
               {categories.map((c) => (
                 <li key={c.slug}>
-                  <Link href={`/services#${c.slug}`} className="hover:text-ink">{c.name}</Link>
+                  <Link href={`/services/${c.slug}`} className="hover:text-ink">{c.name}</Link>
                 </li>
               ))}
             </ul>
