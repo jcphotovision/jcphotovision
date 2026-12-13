@@ -7,7 +7,9 @@
  * services are archived (past bookings keep pointing at them), the eight default services
  * are created, and portfolio collections move to the closest new service.
  * Version 3: the studio's own photography replaces the stock demo images — hero, About
- * image, service covers and the portfolio collections. */
+ * image, service covers and the portfolio collections.
+ * Version 4: the studio is in Tallahassee, Florida — Eastern time instead of Los Angeles —
+ * and its Instagram handle is @jcphotovision. */
 import { PrismaClient, type Prisma } from "@prisma/client";
 import { CATALOG_VERSION, DEFAULT_QUESTIONNAIRE, DEFAULT_SERVICES, installDefaultCatalog } from "./catalog";
 import { photos } from "./photos";
@@ -111,6 +113,40 @@ async function toVersion3(db: Prisma.TransactionClient) {
   );
 }
 
+/** Version 4: the studio is in Tallahassee, Florida (Eastern time), not Los Angeles. */
+async function toVersion4(db: Prisma.TransactionClient) {
+  // Only values still at the old demo defaults change, so the studio's own settings are kept.
+  const settings = await db.businessSettings.findUniqueOrThrow({ where: { id: 1 } });
+  await db.businessSettings.update({
+    where: { id: 1 },
+    data: {
+      ...(settings.timezone === "America/Los_Angeles" && { timezone: "America/New_York" }),
+      ...(settings.location === "Los Angeles, California" && { location: "Tallahassee, Florida" }),
+      ...(settings.phone === "+1 (310) 555-0142" && { phone: "+1 (850) 555-0142" }),
+      // Her Instagram handle has no trailing "s", unlike the studio name.
+      ...(settings.instagram === "jcphotovisions" && { instagram: "jcphotovision" }),
+    },
+  });
+
+  // The demo clients (@example.com) and their bookings move to Tallahassee too.
+  const places: Record<string, string> = {
+    Malibu: "Lake Ella",
+    "Crystal Cove": "Maclay Gardens",
+    "Santa Monica Pier": "Cascades Park",
+    "Arts District": "Railroad Square",
+    "Topanga Canyon": "Tom Brown Park",
+  };
+  const demo = { email: { endsWith: "@example.com" } };
+  for (const [from, to] of Object.entries(places)) {
+    await db.booking.updateMany({ where: { location: from, client: demo }, data: { location: to } });
+  }
+  const clients = await db.client.findMany({ where: { ...demo, phone: { startsWith: "+1 " } }, select: { id: true, phone: true } });
+  for (const c of clients) {
+    await db.client.update({ where: { id: c.id }, data: { phone: c.phone!.replace(/^\+1 \d{3} /, "+1 850 ") } });
+  }
+  console.log(`Catalogue version 4: studio settings moved to Tallahassee (time zone ${settings.timezone === "America/Los_Angeles" ? "now America/New_York" : "kept " + settings.timezone}).`);
+}
+
 async function run() {
   const settings = await prisma.businessSettings.findUnique({ where: { id: 1 } });
   if (!settings) {
@@ -129,6 +165,7 @@ async function run() {
       if (fresh.catalogVersion >= CATALOG_VERSION) return;
       if (fresh.catalogVersion < 2) await toVersion2(db);
       if (fresh.catalogVersion < 3) await toVersion3(db);
+      if (fresh.catalogVersion < 4) await toVersion4(db);
       await db.businessSettings.update({ where: { id: 1 }, data: { catalogVersion: CATALOG_VERSION } });
       console.log(`Catalogue upgraded to version ${CATALOG_VERSION}.`);
     },

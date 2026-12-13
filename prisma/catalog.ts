@@ -8,7 +8,7 @@ import type { Prisma } from "@prisma/client";
 import { photos, type PhotoKey } from "./photos";
 
 /** Bump when the default catalogue changes in a way existing databases should receive. */
-export const CATALOG_VERSION = 3;
+export const CATALOG_VERSION = 4;
 
 type Tier = { price: number; minutes: number; label?: string };
 

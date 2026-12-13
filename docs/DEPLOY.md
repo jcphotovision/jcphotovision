@@ -54,6 +54,7 @@
    - `Seeded demo data.`（寫入 Demo 服務與方案、作品集、範例預約）
    - 已經部署過舊版的資料庫會多一行 `Catalogue upgraded to version 2: archived 4 old services, added 8.`：舊服務會被封存（舊預約保留），換成新的 8 個服務；之後每次部署都只會顯示 `Catalogue is up to date`。
    - 換上攝影師作品的那次部署會顯示 `Catalogue version 3: new photos on … services, … replaced 7 demo collections with 7.`：首頁主圖、About 圖、服務封面和作品集全部換成她的照片，並移除舊的 Unsplash 作品集（攝影師自己建立或改過封面的作品集會保留）。
+   - 改成 Tallahassee 的那次部署會顯示 `Catalogue version 4: studio settings moved to Tallahassee (time zone now America/New_York).`：地點、時區（美東）和 Demo 電話／預約地點都改到 Tallahassee，Instagram 改成 `@jcphotovision`；如果已經在後台改過這些設定，就不會被覆蓋。
 3. 部署完成後打開 `https://<專案名稱>.vercel.app`。
 
 ## 步驟 5：部署後設定（後台）

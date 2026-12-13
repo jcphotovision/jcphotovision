@@ -21,7 +21,7 @@ try {
 const prisma = new PrismaClient({ datasourceUrl: databaseUrl() });
 /** Inside main() every write goes through the transaction, so a failed seed leaves nothing behind. */
 let db: Prisma.TransactionClient = prisma;
-const TZ = "America/Los_Angeles";
+const TZ = "America/New_York";
 const usd = (dollars: number) => dollars * 100;
 
 async function main(adminEmail: string, passwordHash: string) {
@@ -32,9 +32,9 @@ async function main(adminEmail: string, passwordHash: string) {
       businessName: "Jcphotovisions",
       tagline: "Editorial portrait photography",
       email: "hello@jcphotovisions.com",
-      phone: "+1 (310) 555-0142",
-      location: "Los Angeles, California",
-      instagram: "jcphotovisions",
+      phone: "+1 (850) 555-0142",
+      location: "Tallahassee, Florida",
+      instagram: "jcphotovision",
       currency: "USD",
       timezone: TZ,
       slotIntervalMinutes: 30,
@@ -122,15 +122,15 @@ async function main(adminEmail: string, passwordHash: string) {
     paid: "deposit" | "full" | "none";
     location?: string;
   }[] = [
-    { client: { name: "Olivia Bennett", email: "olivia.bennett@example.com", phone: "+1 310 555 0101" }, pkg: "outdoor-sessions-silver", dayOffset: -112, time: "16:00", status: "COMPLETED", paid: "full", location: "Malibu" },
-    { client: { name: "Marcus Lee", email: "marcus.lee@example.com", phone: "+1 213 555 0144" }, pkg: "headshot-sessions-bronze", dayOffset: -80, time: "11:00", status: "COMPLETED", paid: "full", location: "Studio" },
-    { client: { name: "Hannah & Theo Park", email: "hannah.park@example.com", phone: "+1 626 555 0190" }, pkg: "studio-sessions-silver", dayOffset: -52, time: "10:30", status: "COMPLETED", paid: "full", location: "Studio" },
-    { client: { name: "Sofia Ramirez", email: "sofia.ramirez@example.com", phone: "+1 424 555 0123" }, pkg: "creativity-sessions-golden", dayOffset: -24, time: "10:00", status: "COMPLETED", paid: "full", location: "Studio" },
-    { client: { name: "The Nguyen Family", email: "linh.nguyen@example.com", phone: "+1 562 555 0177" }, pkg: "outdoor-sessions-bronze", dayOffset: -9, time: "16:30", status: "COMPLETED", paid: "full", location: "Crystal Cove" },
-    { client: { name: "Emma Collins", email: "emma.collins@example.com", phone: "+1 310 555 0165" }, pkg: "proposal-wedding-sessions-silver", dayOffset: 5, time: "16:30", status: "CONFIRMED", paid: "deposit", location: "Santa Monica Pier" },
-    { client: { name: "Daniel Okafor", email: "daniel.okafor@example.com", phone: "+1 818 555 0110" }, pkg: "creativity-sessions-silver", dayOffset: 11, time: "10:00", status: "CONFIRMED", paid: "deposit", location: "Arts District" },
-    { client: { name: "Grace Kim", email: "grace.kim@example.com", phone: "+1 213 555 0188" }, pkg: "outdoor-sessions-silver", dayOffset: 18, time: "15:00", status: "CONFIRMED", paid: "deposit", location: "Topanga Canyon" },
-    { client: { name: "Ava Thompson", email: "ava.thompson@example.com", phone: "+1 310 555 0133" }, pkg: "studio-sessions-bronze", dayOffset: 26, time: "11:00", status: "CONFIRMED", paid: "deposit", location: "Studio" },
+    { client: { name: "Olivia Bennett", email: "olivia.bennett@example.com", phone: "+1 850 555 0101" }, pkg: "outdoor-sessions-silver", dayOffset: -112, time: "16:00", status: "COMPLETED", paid: "full", location: "Lake Ella" },
+    { client: { name: "Marcus Lee", email: "marcus.lee@example.com", phone: "+1 850 555 0144" }, pkg: "headshot-sessions-bronze", dayOffset: -80, time: "11:00", status: "COMPLETED", paid: "full", location: "Studio" },
+    { client: { name: "Hannah & Theo Park", email: "hannah.park@example.com", phone: "+1 850 555 0190" }, pkg: "studio-sessions-silver", dayOffset: -52, time: "10:30", status: "COMPLETED", paid: "full", location: "Studio" },
+    { client: { name: "Sofia Ramirez", email: "sofia.ramirez@example.com", phone: "+1 850 555 0123" }, pkg: "creativity-sessions-golden", dayOffset: -24, time: "10:00", status: "COMPLETED", paid: "full", location: "Studio" },
+    { client: { name: "The Nguyen Family", email: "linh.nguyen@example.com", phone: "+1 850 555 0177" }, pkg: "outdoor-sessions-bronze", dayOffset: -9, time: "16:30", status: "COMPLETED", paid: "full", location: "Maclay Gardens" },
+    { client: { name: "Emma Collins", email: "emma.collins@example.com", phone: "+1 850 555 0165" }, pkg: "proposal-wedding-sessions-silver", dayOffset: 5, time: "16:30", status: "CONFIRMED", paid: "deposit", location: "Cascades Park" },
+    { client: { name: "Daniel Okafor", email: "daniel.okafor@example.com", phone: "+1 850 555 0110" }, pkg: "creativity-sessions-silver", dayOffset: 11, time: "10:00", status: "CONFIRMED", paid: "deposit", location: "Railroad Square" },
+    { client: { name: "Grace Kim", email: "grace.kim@example.com", phone: "+1 850 555 0188" }, pkg: "outdoor-sessions-silver", dayOffset: 18, time: "15:00", status: "CONFIRMED", paid: "deposit", location: "Tom Brown Park" },
+    { client: { name: "Ava Thompson", email: "ava.thompson@example.com", phone: "+1 850 555 0133" }, pkg: "studio-sessions-bronze", dayOffset: 26, time: "11:00", status: "CONFIRMED", paid: "deposit", location: "Studio" },
   ];
 
   for (const b of demoBookings) {

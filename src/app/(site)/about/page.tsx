@@ -35,7 +35,7 @@ export default async function AboutPage() {
             </h1>
             <p className="mt-8 text-xl leading-relaxed text-ink-2">{settings.aboutText}</p>
             <p className="mt-6 leading-relaxed text-muted">
-              Based in {settings.location ?? "the city"}, I work from a light-filled studio and on location across the coast. My approach is
+              Based in {settings.location ?? "the city"}, I work from my own studio and on location around town. My approach is
               simple: slow down, listen well and make portraits with feeling.
             </p>
             <div className="mt-10 flex flex-wrap items-center gap-5">
