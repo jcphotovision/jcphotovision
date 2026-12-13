@@ -5,9 +5,13 @@
  *
  * Version 2: services with nested Bronze / Silver / Golden packages. The old demo
  * services are archived (past bookings keep pointing at them), the eight default services
- * are created, and portfolio collections move to the closest new service. */
-import { PrismaClient } from "@prisma/client";
+ * are created, and portfolio collections move to the closest new service.
+ * Version 3: the studio's own photography replaces the stock demo images — hero, About
+ * image, service covers and the portfolio collections. */
+import { PrismaClient, type Prisma } from "@prisma/client";
 import { CATALOG_VERSION, DEFAULT_QUESTIONNAIRE, DEFAULT_SERVICES, installDefaultCatalog } from "./catalog";
+import { photos } from "./photos";
+import { installDefaultPortfolio } from "./portfolio";
 import { databaseUrl } from "../src/lib/database-url";
 
 try {
@@ -17,6 +21,9 @@ try {
 }
 
 const prisma = new PrismaClient({ datasourceUrl: databaseUrl() });
+
+/** Stock demo photography the first versions of the site shipped with. */
+const STOCK = "https://images.unsplash.com/";
 
 /** Old demo portfolio collections → the new service they fit best. */
 const COLLECTION_HOME: Record<string, string> = {
@@ -29,6 +36,81 @@ const COLLECTION_HOME: Record<string, string> = {
   "the-professionals": "headshot-sessions",
 };
 
+/** Version 2: the eight default services with nested Bronze / Silver / Golden packages. */
+async function toVersion2(db: Prisma.TransactionClient) {
+  const newSlugs = new Set(DEFAULT_SERVICES.map((s) => s.slug));
+
+  // 1. Archive the old demo services and switch their packages off.
+  const old = await db.serviceCategory.findMany({ where: { slug: { notIn: [...newSlugs] } }, select: { id: true } });
+  const oldIds = old.map((s) => s.id);
+  if (oldIds.length) {
+    await db.serviceCategory.updateMany({ where: { id: { in: oldIds } }, data: { status: "ARCHIVED" } });
+    await db.package.updateMany({ where: { categoryId: { in: oldIds } }, data: { isActive: false, isFeatured: false } });
+  }
+
+  // 2. A starter questionnaire, then the new services with the studio's active add-ons.
+  const questionnaire = await db.questionnaire.create({ data: DEFAULT_QUESTIONNAIRE });
+  const addOns = await db.addOn.findMany({ where: { isActive: true }, select: { id: true } });
+  const installed = await installDefaultCatalog(db, {
+    addOnIds: addOns.map((a) => a.id),
+    questionnaireIds: [questionnaire.id],
+  });
+
+  // 3. Portfolio collections that pointed at an archived service move to a new one.
+  if (oldIds.length) {
+    const collections = await db.portfolioCollection.findMany({ where: { categoryId: { in: oldIds } }, select: { id: true, slug: true } });
+    for (const c of collections) {
+      const home = installed[COLLECTION_HOME[c.slug] ?? "studio-sessions"];
+      await db.portfolioCollection.update({ where: { id: c.id }, data: { categoryId: home?.id ?? null } });
+    }
+  }
+
+  // 4. $50 default booking deposit.
+  await db.businessSettings.update({ where: { id: 1 }, data: { defaultDepositType: "FIXED", defaultDepositValue: 5000 } });
+  console.log(`Catalogue version 2: archived ${oldIds.length} old services, added ${Object.keys(installed).length}.`);
+}
+
+/** Version 3: the studio's own photography replaces every stock (Unsplash) demo image. */
+async function toVersion3(db: Prisma.TransactionClient) {
+  const isStock = (url: string | null) => !url || url.startsWith(STOCK);
+
+  // 1. Home page hero and About page image.
+  const settings = await db.businessSettings.findUniqueOrThrow({ where: { id: 1 } });
+  await db.businessSettings.update({
+    where: { id: 1 },
+    data: {
+      ...(isStock(settings.heroImage) && { heroImage: photos.pinkHearts.src }),
+      ...(isStock(settings.aboutImage) && { aboutImage: photos.studioSpace.src }),
+    },
+  });
+
+  // 2. Service covers (archived services too, since old bookings still show them);
+  //    stock package covers are cleared so packages fall back to their service's cover.
+  const covers = new Map<string, string>([
+    ...DEFAULT_SERVICES.map((d): [string, string] => [d.slug, photos[d.cover].src]),
+    ["couples", photos.maternityHold.src],
+    ["family-maternity", photos.maternityTulle.src],
+    ["personal-branding", photos.headshotLocs.src],
+  ]);
+  const services = await db.serviceCategory.findMany({ where: { coverImage: { startsWith: STOCK } }, select: { id: true, slug: true } });
+  for (const s of services) {
+    await db.serviceCategory.update({ where: { id: s.id }, data: { coverImage: covers.get(s.slug) ?? photos.roseGlam.src } });
+  }
+  const packages = await db.package.updateMany({ where: { coverImage: { startsWith: STOCK } }, data: { coverImage: null } });
+
+  // 3. Portfolio: collections that still have a stock cover are the untouched demo ones, so
+  //    they go (their photos with them); stray stock photos elsewhere go too. Then the
+  //    studio's own collections are added after any collection it made itself.
+  const removed = await db.portfolioCollection.deleteMany({ where: { coverImage: { startsWith: STOCK } } });
+  await db.portfolioImage.deleteMany({ where: { url: { startsWith: STOCK } } });
+  const last = await db.portfolioCollection.aggregate({ _max: { sortOrder: true } });
+  const added = await installDefaultPortfolio(db, { firstSortOrder: (last._max.sortOrder ?? 0) + 1 });
+
+  console.log(
+    `Catalogue version 3: new photos on ${services.length} services, cleared ${packages.count} package covers, replaced ${removed.count} demo collections with ${added}.`,
+  );
+}
+
 async function run() {
   const settings = await prisma.businessSettings.findUnique({ where: { id: 1 } });
   if (!settings) {
@@ -40,44 +122,15 @@ async function run() {
     return;
   }
 
-  const newSlugs = new Set(DEFAULT_SERVICES.map((s) => s.slug));
   await prisma.$transaction(
     async (db) => {
       // Re-check inside the transaction so two builds running at once can't both upgrade.
       const fresh = await db.businessSettings.findUniqueOrThrow({ where: { id: 1 } });
       if (fresh.catalogVersion >= CATALOG_VERSION) return;
-
-      // 1. Archive the old demo services and switch their packages off.
-      const old = await db.serviceCategory.findMany({ where: { slug: { notIn: [...newSlugs] } }, select: { id: true } });
-      const oldIds = old.map((s) => s.id);
-      if (oldIds.length) {
-        await db.serviceCategory.updateMany({ where: { id: { in: oldIds } }, data: { status: "ARCHIVED" } });
-        await db.package.updateMany({ where: { categoryId: { in: oldIds } }, data: { isActive: false, isFeatured: false } });
-      }
-
-      // 2. A starter questionnaire, then the new services with the studio's active add-ons.
-      const questionnaire = await db.questionnaire.create({ data: DEFAULT_QUESTIONNAIRE });
-      const addOns = await db.addOn.findMany({ where: { isActive: true }, select: { id: true } });
-      const installed = await installDefaultCatalog(db, {
-        addOnIds: addOns.map((a) => a.id),
-        questionnaireIds: [questionnaire.id],
-      });
-
-      // 3. Portfolio collections that pointed at an archived service move to a new one.
-      if (oldIds.length) {
-        const collections = await db.portfolioCollection.findMany({ where: { categoryId: { in: oldIds } }, select: { id: true, slug: true } });
-        for (const c of collections) {
-          const home = installed[COLLECTION_HOME[c.slug] ?? "studio-sessions"];
-          await db.portfolioCollection.update({ where: { id: c.id }, data: { categoryId: home?.id ?? null } });
-        }
-      }
-
-      // 4. $50 default booking deposit, and remember that this version is installed.
-      await db.businessSettings.update({
-        where: { id: 1 },
-        data: { catalogVersion: CATALOG_VERSION, defaultDepositType: "FIXED", defaultDepositValue: 5000 },
-      });
-      console.log(`Catalogue upgraded to version ${CATALOG_VERSION}: archived ${oldIds.length} old services, added ${Object.keys(installed).length}.`);
+      if (fresh.catalogVersion < 2) await toVersion2(db);
+      if (fresh.catalogVersion < 3) await toVersion3(db);
+      await db.businessSettings.update({ where: { id: 1 }, data: { catalogVersion: CATALOG_VERSION } });
+      console.log(`Catalogue upgraded to version ${CATALOG_VERSION}.`);
     },
     { maxWait: 20_000, timeout: 120_000 },
   );

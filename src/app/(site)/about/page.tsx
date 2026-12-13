@@ -25,7 +25,7 @@ export default async function AboutPage() {
         <div className="grid items-center gap-12 md:grid-cols-2 md:gap-20">
           <Reveal>
             <div className="tile relative aspect-[4/5] bg-mist">
-              {settings.aboutImage && <Image src={settings.aboutImage} alt="The photographer at work" fill priority sizes="(min-width:768px) 50vw, 100vw" className="object-cover" />}
+              {settings.aboutImage && <Image src={settings.aboutImage} alt="Inside the studio" fill priority sizes="(min-width:768px) 50vw, 100vw" className="object-cover" />}
             </div>
           </Reveal>
           <Reveal delay={150}>

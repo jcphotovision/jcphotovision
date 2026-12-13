@@ -50,8 +50,9 @@ export default async function HomePage() {
             alt=""
             fill
             priority
-            sizes="100vw"
-            className="animate-hero object-cover object-[60%_30%] opacity-90"
+            // On a portrait screen a landscape hero is cropped to fill the height, so it renders ~1.5× the height wide.
+            sizes="(orientation: portrait) 150vh, 100vw"
+            className="animate-hero object-cover object-[75%_30%] opacity-90"
           />
         )}
         <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/5 to-black/70" />

@@ -55,7 +55,7 @@ docs/PLAN.md                本文件
 | Family & Maternity | Family Session、Maternity Session |
 | Personal Branding | Headshot Express、Brand Story |
 
-尚未有正式作品前，作品集（Quiet Light、Golden Hour、Color Studies、Modern Men、Together、Family Stories、The Professionals）、方案封面與首頁主視覺都使用 Unsplash 的 Demo 人像照（清單在 `prisma/demo-images.ts`）。圖片網址存在資料庫中，**正式上線時直接在後台替換即可，不需改程式碼**。首頁推薦語、Demo 客戶與預約也都是開發用假資料，上線前需替換。
+網站照片全部是攝影師在 Booksy 上的真實作品（2026-12-13 起取代原本的 Unsplash 示意圖）：88 張網頁尺寸的照片放在 `public/photos`（每張有大圖與 `-sm` 小圖，`src/lib/image-loader.ts` 依寬度挑選），清單在 `prisma/photos.ts`。作品集分成 7 組（`prisma/portfolio.ts`）：Milestones（生日）、The Graduates（畢業）、Color Studies（創意主題）、Glow（棚拍美妝）、Family Ties（家庭）、New Life（孕婦與新生兒）、Modern Men（男士）。Booksy 上沒有婚禮或活動照片，所以 Proposal & Wedding 暫用孕婦情侶照、Event 暫用家族大合照當封面；4 張內衣風格的照片沒有放上網站。圖片網址存在資料庫中，之後可在後台替換。首頁推薦語、Demo 客戶與預約仍是開發用假資料，上線前需替換。
 
 ---
 

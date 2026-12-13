@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Reveal } from "@/components/reveal";
 import { MasonryGallery } from "@/components/site/masonry-gallery";
 import { prisma } from "@/lib/db";
 
 type Props = { params: Promise<{ slug: string }> };
+
+/** Stock demo collections the first version of the site had; old links land on the portfolio. */
+const RETIRED = new Set(["quiet-light", "golden-hour", "together", "family-stories", "the-professionals"]);
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -20,6 +23,7 @@ export default async function CollectionPage({ params }: Props) {
     where: { slug },
     include: { images: { orderBy: { sortOrder: "asc" } }, category: true },
   });
+  if (!collection && RETIRED.has(slug)) redirect("/portfolio");
   if (!collection || !collection.isPublished) notFound();
 
   const all = await prisma.portfolioCollection.findMany({

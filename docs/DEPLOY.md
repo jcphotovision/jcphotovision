@@ -53,6 +53,7 @@
    - `All migrations have been successfully applied.`（建立資料表）
    - `Seeded demo data.`（寫入 Demo 服務與方案、作品集、範例預約）
    - 已經部署過舊版的資料庫會多一行 `Catalogue upgraded to version 2: archived 4 old services, added 8.`：舊服務會被封存（舊預約保留），換成新的 8 個服務；之後每次部署都只會顯示 `Catalogue is up to date`。
+   - 換上攝影師作品的那次部署會顯示 `Catalogue version 3: new photos on … services, … replaced 7 demo collections with 7.`：首頁主圖、About 圖、服務封面和作品集全部換成她的照片，並移除舊的 Unsplash 作品集（攝影師自己建立或改過封面的作品集會保留）。
 3. 部署完成後打開 `https://<專案名稱>.vercel.app`。
 
 ## 步驟 5：部署後設定（後台）
@@ -79,7 +80,7 @@
 
 - 把網址 `https://<專案名稱>.vercel.app` 給攝影師即可；後台帳密只給需要的人。
 - 範例預約、客戶、詢問是 Demo 假資料（Email 都是 `@example.com`，系統不會寄信給它們）。
-- 照片是 Unsplash 示意圖，正式上線前從後台換成攝影師的作品。
+- 網站照片都是攝影師在 Booksy 上的作品（`public/photos`），不再使用 Unsplash 示意圖。
 
 ## 已知限制（Demo 期間）
 

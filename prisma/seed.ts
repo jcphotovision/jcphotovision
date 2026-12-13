@@ -1,11 +1,12 @@
 /* Demo data. Runs automatically on Vercel builds (only when the database is empty) and locally via `npm run db:seed`.
- * Imagery is Unsplash demo photography — replace with real work before launch.
+ * Imagery is the studio's own photography (prisma/photos.ts, served from public/photos).
  * Testimonials, clients and bookings below are placeholder content for development only. */
 import { PrismaClient, type Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { createHash } from "crypto";
 import { CATALOG_VERSION, DEFAULT_QUESTIONNAIRE, installDefaultCatalog, type InstalledPackage } from "./catalog";
-import { demo, demoUrl, type DemoKey } from "./demo-images";
+import { photos } from "./photos";
+import { installDefaultPortfolio } from "./portfolio";
 import { renderContract } from "../src/lib/contract";
 import { databaseUrl } from "../src/lib/database-url";
 import { generateReference } from "../src/lib/reference";
@@ -22,7 +23,6 @@ const prisma = new PrismaClient({ datasourceUrl: databaseUrl() });
 let db: Prisma.TransactionClient = prisma;
 const TZ = "America/Los_Angeles";
 const usd = (dollars: number) => dollars * 100;
-const img = (key: DemoKey) => demoUrl(key, 2400);
 
 async function main(adminEmail: string, passwordHash: string) {
   // ─── Settings & admin ────────────────────────────────────────────────
@@ -45,8 +45,8 @@ async function main(adminEmail: string, passwordHash: string) {
       defaultDepositType: "FIXED",
       defaultDepositValue: usd(50),
       catalogVersion: CATALOG_VERSION,
-      heroImage: img("moodyHero"),
-      aboutImage: img("photographerAutumn"),
+      heroImage: photos.pinkHearts.src,
+      aboutImage: photos.studioSpace.src,
       aboutText:
         "I photograph people the way they hope to be seen — honestly, softly, and with intention. Every session begins with a conversation about who you are and how you want to feel, and ends with portraits you'll want to keep for a lifetime.",
     },
@@ -99,106 +99,7 @@ async function main(adminEmail: string, passwordHash: string) {
     for (const p of service.packages) packages[p.slug] = { ...p, serviceId: service.id, serviceName: service.name };
 
   // ─── Portfolio ───────────────────────────────────────────────────────
-  const collections: { slug: string; title: string; subtitle: string; description: string; location: string; categoryId: string; cover: DemoKey; featured?: boolean; images: DemoKey[] }[] = [
-    {
-      slug: "quiet-light",
-      title: "Quiet Light",
-      subtitle: "Studio portraits",
-      description: "A study in shadow and stillness — portraits made with a single window and a lot of patience.",
-      location: "Los Angeles studio",
-      categoryId: svc("studio-sessions"),
-      cover: "darkPortrait",
-      featured: true,
-      images: ["darkPortrait", "blueLight", "moodyHero", "whiteTurtleneck", "bwWoman", "purpleLight", "bwMan", "moodyMan"],
-    },
-    {
-      slug: "golden-hour",
-      title: "Golden Hour",
-      subtitle: "Natural light portraits",
-      description: "Sun-warmed portraits made in the last hour of daylight, when everything softens.",
-      location: "Malibu & Topanga Canyon",
-      categoryId: svc("outdoor-sessions"),
-      cover: "sunlitBlonde",
-      featured: true,
-      images: ["sunlitBlonde", "goldenBlonde", "stripedGolden", "redHair", "denimField", "bobOutdoor", "blondeWindow", "seaSky", "laughingDenim"],
-    },
-    {
-      slug: "color-studies",
-      title: "Color Studies",
-      subtitle: "Editorial portraits",
-      description: "Bold backdrops, saturated wardrobe and faces that hold their own against both.",
-      location: "Studio & downtown LA",
-      categoryId: svc("creativity-sessions"),
-      cover: "pinkBackdrop",
-      featured: true,
-      images: ["pinkBackdrop", "redBackdrop", "redHairBlue", "denimPink", "pinkWall", "whiteBlouse", "yellowWall", "curlyPink", "pinkFashion", "freckles", "tealEyes"],
-    },
-    {
-      slug: "modern-men",
-      title: "Modern Men",
-      subtitle: "Men's portraiture",
-      description: "Confident, understated portraits for men who usually hate having their picture taken.",
-      location: "Los Angeles",
-      categoryId: svc("studio-sessions"),
-      cover: "manBeard",
-      images: ["manBeard", "manGreenEyes", "manSmile", "manScarf", "manSuitDark", "manWhiteTee", "manHat", "manDarkSmile", "manHeadshotAsian", "manGreenBeanie"],
-    },
-    {
-      slug: "together",
-      title: "Together",
-      subtitle: "Couples & engagements",
-      description: "Laughter, quiet moments and the in-between — couples photographed as they really are.",
-      location: "Santa Monica & Joshua Tree",
-      categoryId: svc("proposal-wedding-sessions"),
-      cover: "coupleSunsetGrass",
-      featured: true,
-      images: ["coupleSunsetGrass", "couplePiggyback", "coupleField", "coupleBeach", "coupleHands", "coupleBikes", "coupleSilhouette", "coupleRings"],
-    },
-    {
-      slug: "family-stories",
-      title: "Family Stories",
-      subtitle: "Family & maternity",
-      description: "Unposed afternoons with families, new parents and the littlest ones.",
-      location: "Pasadena & the coast",
-      categoryId: svc("outdoor-sessions"),
-      cover: "motherChild",
-      images: ["motherChild", "familyBeach", "maternity", "familySunset", "momKids", "dadKids", "babyEating", "babySleeping"],
-    },
-    {
-      slug: "the-professionals",
-      title: "The Professionals",
-      subtitle: "Personal branding",
-      description: "Founders, creatives and executives — portraits with presence for the people behind the brand.",
-      location: "Studio & on location",
-      categoryId: svc("headshot-sessions"),
-      cover: "womanBlazer",
-      images: ["womanBlazer", "manSuitCafe", "womanWhiteBg", "manGlassesArms", "womanDarkHair", "manHeadshot", "womanShirt", "manGrey"],
-    },
-  ];
-  for (const [i, c] of collections.entries()) {
-    await db.portfolioCollection.create({
-      data: {
-        slug: c.slug,
-        title: c.title,
-        subtitle: c.subtitle,
-        description: c.description,
-        location: c.location,
-        categoryId: c.categoryId,
-        coverImage: img(c.cover),
-        isFeatured: !!c.featured,
-        sortOrder: i + 1,
-        images: {
-          create: c.images.map((key, idx) => ({
-            url: img(key),
-            width: demo[key].width,
-            height: demo[key].height,
-            alt: `${c.title} — portrait ${idx + 1}`,
-            sortOrder: idx,
-          })),
-        },
-      },
-    });
-  }
+  const collectionCount = await installDefaultPortfolio(db);
 
   // ─── Contract template ───────────────────────────────────────────────
   const template = await db.contractTemplate.create({
@@ -310,7 +211,7 @@ async function main(adminEmail: string, passwordHash: string) {
     ],
   });
 
-  console.log(`Seeded: ${Object.keys(services).length} services, ${Object.keys(packages).length} packages, ${collections.length} collections, ${demoBookings.length} bookings.`);
+  console.log(`Seeded: ${Object.keys(services).length} services, ${Object.keys(packages).length} packages, ${collectionCount} collections, ${demoBookings.length} bookings.`);
   console.log(`Admin login: ${adminEmail} (password from ADMIN_PASSWORD in .env)`);
 }
 

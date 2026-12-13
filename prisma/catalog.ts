@@ -5,10 +5,10 @@
  * Package benefits (edited images, outfit changes…) are deliberately left empty until
  * the studio decides them. */
 import type { Prisma } from "@prisma/client";
-import { demoUrl, type DemoKey } from "./demo-images";
+import { photos, type PhotoKey } from "./photos";
 
 /** Bump when the default catalogue changes in a way existing databases should receive. */
-export const CATALOG_VERSION = 2;
+export const CATALOG_VERSION = 3;
 
 type Tier = { price: number; minutes: number; label?: string };
 
@@ -17,7 +17,7 @@ type ServiceDef = {
   name: string;
   tagline: string;
   description: string;
-  cover: DemoKey;
+  cover: PhotoKey;
   /** Bronze, Silver, Golden */
   tiers: [Tier, Tier, Tier];
   allowQuoteRequests?: boolean;
@@ -37,7 +37,7 @@ export const DEFAULT_SERVICES: ServiceDef[] = [
     name: "Studio Sessions",
     tagline: "Portraits in the studio",
     description: "Suitable for birthdays, holidays, family, maternity, couples, and individual portraits.",
-    cover: "blueLight",
+    cover: "roseGlam",
     tiers: [
       { price: 150, minutes: 50 },
       { price: 250, minutes: 120 },
@@ -49,7 +49,7 @@ export const DEFAULT_SERVICES: ServiceDef[] = [
     name: "Outdoor Sessions",
     tagline: "Portraits on location",
     description: "Suitable for lifestyle photography, birthdays, family, maternity, and outdoor portraits.",
-    cover: "sunlitBlonde",
+    cover: "treeLight",
     tiers: [
       { price: 200, minutes: 60 },
       { price: 300, minutes: 120 },
@@ -61,7 +61,7 @@ export const DEFAULT_SERVICES: ServiceDef[] = [
     name: "Graduation — Studio Sessions",
     tagline: "Graduation portraits in the studio",
     description: "Graduation portraits photographed in the studio.",
-    cover: "womanWhiteBg",
+    cover: "gradLaughing",
     tiers: [
       { price: 125, minutes: 50 },
       { price: 225, minutes: 120 },
@@ -73,7 +73,7 @@ export const DEFAULT_SERVICES: ServiceDef[] = [
     name: "Graduation — Outdoor Sessions",
     tagline: "Graduation portraits on location",
     description: "Graduation portraits photographed outdoors, on campus or at a location of your choice.",
-    cover: "laughingDenim",
+    cover: "gradFountain",
     tiers: [
       { price: 100, minutes: 30 },
       { price: 175, minutes: 60 },
@@ -85,7 +85,7 @@ export const DEFAULT_SERVICES: ServiceDef[] = [
     name: "Event Sessions",
     tagline: "Coverage for your event",
     description: "Photography coverage for your event — by the hour, for half a day or for the full day.",
-    cover: "photographerStreet",
+    cover: "familyReunion",
     tiers: [
       { price: 250, minutes: 120 },
       { price: 550, minutes: 240, label: "Half day" },
@@ -97,7 +97,7 @@ export const DEFAULT_SERVICES: ServiceDef[] = [
     name: "Proposal & Wedding Sessions",
     tagline: "Proposals, engagements and intimate weddings",
     description: "Suitable for surprise proposals, engagements, intimate weddings, and elopements.",
-    cover: "coupleRings",
+    cover: "maternityHold",
     tiers: [
       { price: 150, minutes: 30 },
       { price: 250, minutes: 60 },
@@ -111,7 +111,7 @@ export const DEFAULT_SERVICES: ServiceDef[] = [
     name: "Headshot Sessions",
     tagline: "Headshots and professional portraits",
     description: "Suitable for acting headshots, professional headshots, corporate portraits, and personal profiles.",
-    cover: "manHeadshot",
+    cover: "headshotLocs",
     tiers: [
       { price: 100, minutes: 30 },
       { price: 200, minutes: 60 },
@@ -124,7 +124,7 @@ export const DEFAULT_SERVICES: ServiceDef[] = [
     tagline: "Portfolios, branding and creative collaborations",
     description:
       "Suitable for model portfolio development, creative collaborations, business branding, fashion, editorial photography, commercial content, and creative campaigns.",
-    cover: "redBackdrop",
+    cover: "cloudsSugarPie",
     tiers: [
       { price: 150, minutes: 60 },
       { price: 250, minutes: 120 },
@@ -167,7 +167,7 @@ export async function installDefaultCatalog(
         name: def.name,
         tagline: def.tagline,
         description: def.description,
-        coverImage: demoUrl(def.cover, 2400),
+        coverImage: photos[def.cover].src,
         sortOrder: sortOrder++,
         status: "PUBLISHED",
         mode: "BOOKABLE",

@@ -17,3 +17,6 @@ next-env.d.ts
 # misc
 .DS_Store
 npm-debug.log*
+
+# Photographer photos downloaded for review (not part of the site build)
+/photos/
