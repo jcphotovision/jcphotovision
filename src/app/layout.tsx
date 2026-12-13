@@ -1,7 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Inter } from "next/font/google";
-import { InlineScript } from "@/components/inline-script";
-import { DEFAULT_THEME, themeScript } from "@/lib/themes";
 import { siteOrigin } from "@/lib/utils";
 import "./globals.css";
 
@@ -30,11 +28,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    // The startup script may switch data-theme before React hydrates, hence suppressHydrationWarning.
-    <html lang="en" data-theme={DEFAULT_THEME} className={`${inter.variable} ${cormorant.variable}`} suppressHydrationWarning>
-      <head>
-        <InlineScript html={themeScript} />
-      </head>
+    <html lang="en" className={`${inter.variable} ${cormorant.variable}`}>
       <body>
         <noscript>
           <style>{`.reveal{opacity:1!important;transform:none!important}`}</style>

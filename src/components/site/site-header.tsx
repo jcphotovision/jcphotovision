@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
-import { ThemeSwitcher } from "./theme-switcher";
 
 const NAV = [
   { href: "/portfolio", label: "Portfolio" },
@@ -50,38 +49,34 @@ export function SiteHeader({ businessName }: { businessName: string }) {
             {businessName}
           </Link>
 
-          <div className="flex items-center gap-1 md:gap-5">
-            <nav className="hidden items-center gap-9 md:flex" aria-label="Main">
-              {NAV.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={cn(
-                    "text-[13px] font-medium tracking-wide transition-opacity hover:opacity-100",
-                    pathname.startsWith(item.href) ? "opacity-100" : "opacity-70",
-                  )}
-                >
-                  {item.label}
-                </Link>
-              ))}
-              <Link href="/book" className={cn("btn btn-sm", transparent ? "btn-light" : "btn-primary")}>
-                Book a session
+          <nav className="hidden items-center gap-9 md:flex" aria-label="Main">
+            {NAV.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={cn(
+                  "text-[13px] font-medium tracking-wide transition-opacity hover:opacity-100",
+                  pathname.startsWith(item.href) ? "opacity-100" : "opacity-70",
+                )}
+              >
+                {item.label}
               </Link>
-            </nav>
+            ))}
+            <Link href="/book" className={cn("btn btn-sm", transparent ? "btn-light" : "btn-primary")}>
+              Book a session
+            </Link>
+          </nav>
 
-            <ThemeSwitcher className="md:-mr-2" />
-
-            <button
-              type="button"
-              className="relative -mr-2 flex h-10 w-10 items-center justify-center md:hidden"
-              aria-label={open ? "Close menu" : "Open menu"}
-              aria-expanded={open}
-              onClick={() => setOpen((v) => !v)}
-            >
-              <span className={cn("absolute h-px w-5 bg-current transition-transform duration-500", open ? "rotate-45" : "-translate-y-[4px]")} />
-              <span className={cn("absolute h-px w-5 bg-current transition-transform duration-500", open ? "-rotate-45" : "translate-y-[4px]")} />
-            </button>
-          </div>
+          <button
+            type="button"
+            className="relative -mr-2 flex h-10 w-10 items-center justify-center md:hidden"
+            aria-label={open ? "Close menu" : "Open menu"}
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+          >
+            <span className={cn("absolute h-px w-5 bg-current transition-transform duration-500", open ? "rotate-45" : "-translate-y-[4px]")} />
+            <span className={cn("absolute h-px w-5 bg-current transition-transform duration-500", open ? "-rotate-45" : "translate-y-[4px]")} />
+          </button>
         </div>
       </header>
 

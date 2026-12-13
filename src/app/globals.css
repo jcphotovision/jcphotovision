@@ -5,9 +5,9 @@
   --font-serif: var(--font-cormorant), ui-serif, Georgia, "Times New Roman", serif;
 }
 
-/* Colours come from the active theme (the --t-* variables below), so every utility such as
- * bg-canvas or text-ink follows the theme picked with the switcher. "inline" makes utilities
- * read the --t-* variable where they are used, so a nested [data-theme] wrapper also works. */
+/* Colours come from the --t-* variables below, so utilities such as bg-canvas or text-ink follow
+ * them. "inline" makes utilities read the --t-* variable where they are used, so the dashboard
+ * wrapper ([data-admin]) can swap in its own palette. */
 @theme inline {
   --color-canvas: var(--t-canvas);
   --color-paper: var(--t-paper);
@@ -47,14 +47,13 @@
   }
 }
 
-/* ─── Themes ───────────────────────────────────────────────────────────────
- * One block of colours per theme, picked with [data-theme] on <html> (see src/lib/themes.ts).
+/* ─── Colours ──────────────────────────────────────────────────────────────
+ * The site uses the Onyx palette: black, ivory and ice blue.
  * canvas = page · paper/mist = quiet sections · surface = cards and fields · hairline/line = borders
  * ink → faint = text, strongest to softest · gold = accent · primary = main buttons and selections
  * cta = button over photos and dark bands · inverse = dark band sections (white text on top). */
 
-:root,
-[data-theme="onyx"] {
+:root {
   color-scheme: dark;
   --t-canvas: #0a0a0b;
   --t-paper: #101012;
@@ -75,148 +74,19 @@
   --t-cta: #ffffff;
   --t-on-cta: #0a0a0b;
   --t-inverse: #0f161d;
+
+  /* Status colours: brighter text on dark tints. */
+  --t-success: #6fcf9f;
+  --t-success-soft: color-mix(in srgb, #6fcf9f 14%, var(--t-canvas));
+  --t-warning: #e6b35c;
+  --t-warning-soft: color-mix(in srgb, #e6b35c 14%, var(--t-canvas));
+  --t-danger: #f08a7e;
+  --t-danger-soft: color-mix(in srgb, #f08a7e 14%, var(--t-canvas));
 }
 
-[data-theme="noir-gold"] {
-  color-scheme: dark;
-  --t-canvas: #0c0b09;
-  --t-paper: #12100d;
-  --t-mist: #17150f;
-  --t-surface: #1c1914;
-  --t-hairline: #2a261e;
-  --t-line: #3e382c;
-  --t-ink: #f3ecdf;
-  --t-ink-2: #dad1bf;
-  --t-muted: #a89e8a;
-  --t-faint: #7f7664;
-  --t-gold: #cbab6c;
-  --t-gold-soft: #252014;
-  --t-eyebrow: #cbab6c;
-  --t-primary: #cbab6c;
-  --t-primary-hover: #d9bd84;
-  --t-on-primary: #0c0b09;
-  --t-cta: #cbab6c;
-  --t-on-cta: #0c0b09;
-  --t-inverse: #1b170f;
-}
-
-[data-theme="emerald"] {
-  color-scheme: dark;
-  --t-canvas: #0a1813;
-  --t-paper: #0e1e18;
-  --t-mist: #11241d;
-  --t-surface: #152a22;
-  --t-hairline: #1f3a2f;
-  --t-line: #2f4e41;
-  --t-ink: #f2ebdb;
-  --t-ink-2: #d7d0be;
-  --t-muted: #a3ab9f;
-  --t-faint: #7b867b;
-  --t-gold: #cba86c;
-  --t-gold-soft: #1e2a1d;
-  --t-eyebrow: #cba86c;
-  --t-primary: #cba86c;
-  --t-primary-hover: #d9bb85;
-  --t-on-primary: #0a1813;
-  --t-cta: #cba86c;
-  --t-on-cta: #0a1813;
-  --t-inverse: #06110d;
-}
-
-[data-theme="bordeaux"] {
-  color-scheme: dark;
-  --t-canvas: #19090e;
-  --t-paper: #1f0c13;
-  --t-mist: #241017;
-  --t-surface: #2a131b;
-  --t-hairline: #3b1e28;
-  --t-line: #542b39;
-  --t-ink: #f8ede9;
-  --t-ink-2: #e4d3cd;
-  --t-muted: #b89c99;
-  --t-faint: #8e7371;
-  --t-gold: #dba892;
-  --t-gold-soft: #34171f;
-  --t-eyebrow: #dba892;
-  --t-primary: #dba892;
-  --t-primary-hover: #e6bca9;
-  --t-on-primary: #19090e;
-  --t-cta: #dba892;
-  --t-on-cta: #19090e;
-  --t-inverse: #110509;
-}
-
-[data-theme="midnight"] {
-  color-scheme: dark;
-  --t-canvas: #0a1020;
-  --t-paper: #0d1426;
-  --t-mist: #111a2e;
-  --t-surface: #151f35;
-  --t-hairline: #1f2a45;
-  --t-line: #2f3c5c;
-  --t-ink: #eef1f7;
-  --t-ink-2: #d0d7e5;
-  --t-muted: #9ca6bc;
-  --t-faint: #747e96;
-  --t-gold: #d6c197;
-  --t-gold-soft: #1c2236;
-  --t-eyebrow: #d6c197;
-  --t-primary: #d6c197;
-  --t-primary-hover: #e3d2af;
-  --t-on-primary: #0a1020;
-  --t-cta: #d6c197;
-  --t-on-cta: #0a1020;
-  --t-inverse: #060a15;
-}
-
-[data-theme="champagne"] {
-  color-scheme: light;
-  --t-canvas: #f8f4ec;
-  --t-paper: #fbf8f2;
-  --t-mist: #f0e9dc;
-  --t-surface: #fffdf8;
-  --t-hairline: #e7dfd0;
-  --t-line: #d6cab5;
-  --t-ink: #2b241c;
-  --t-ink-2: #4a4034;
-  --t-muted: #74685a;
-  --t-faint: #857864;
-  --t-gold: #8a6834;
-  --t-gold-soft: #efe4cf;
-  --t-eyebrow: #8a6834;
-  --t-primary: #2b241c;
-  --t-primary-hover: #15110c;
-  --t-on-primary: #f8f4ec;
-  --t-cta: #f8f4ec;
-  --t-on-cta: #2b241c;
-  --t-inverse: #2b241c;
-}
-
-[data-theme="rose"] {
-  color-scheme: light;
-  --t-canvas: #fbf5f2;
-  --t-paper: #fdf9f7;
-  --t-mist: #f5eae5;
-  --t-surface: #fffcfb;
-  --t-hairline: #eddcd5;
-  --t-line: #dfc6bc;
-  --t-ink: #3a2a2c;
-  --t-ink-2: #57444a;
-  --t-muted: #7f696e;
-  --t-faint: #8d777e;
-  --t-gold: #94634f;
-  --t-gold-soft: #f3e2d9;
-  --t-eyebrow: #94634f;
-  --t-primary: #3a2a2c;
-  --t-primary-hover: #251a1c;
-  --t-on-primary: #fbf5f2;
-  --t-cta: #fbf5f2;
-  --t-on-cta: #3a2a2c;
-  --t-inverse: #3a2a2c;
-}
-
-/* The site's original look; the admin dashboard always uses it. */
-[data-theme="classic"] {
+/* The studio dashboard keeps the original light look; :has() makes the page behind it match. */
+:root:has([data-admin]),
+[data-admin] {
   color-scheme: light;
   --t-canvas: #ffffff;
   --t-paper: #fbfbfd;
@@ -237,30 +107,13 @@
   --t-cta: #ffffff;
   --t-on-cta: #1d1d1f;
   --t-inverse: #1d1d1f;
-}
 
-/* Status colours: the light set by default, brighter text on dark tints for dark themes. */
-:root,
-[data-theme] {
   --t-success: #1f7a4d;
   --t-success-soft: #e8f5ee;
   --t-warning: #a15c07;
   --t-warning-soft: #fdf3e2;
   --t-danger: #c0392b;
   --t-danger-soft: #fdecea;
-}
-:root:not([data-theme]),
-[data-theme="onyx"],
-[data-theme="noir-gold"],
-[data-theme="emerald"],
-[data-theme="bordeaux"],
-[data-theme="midnight"] {
-  --t-success: #6fcf9f;
-  --t-success-soft: color-mix(in srgb, #6fcf9f 14%, var(--t-canvas));
-  --t-warning: #e6b35c;
-  --t-warning-soft: color-mix(in srgb, #e6b35c 14%, var(--t-canvas));
-  --t-danger: #f08a7e;
-  --t-danger-soft: color-mix(in srgb, #f08a7e 14%, var(--t-canvas));
 }
 
 @layer base {
