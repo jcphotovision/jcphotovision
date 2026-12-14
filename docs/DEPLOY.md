@@ -9,7 +9,7 @@
 | Resend（Vercel Marketplace） | 寄送 Email | 每月約 3,000 封、每天 100 封 |
 | 金流 | 模擬結帳（`PAYMENT_PROVIDER=mock`） | 不需要 Stripe |
 
-> 程式已經準備好：每次部署會自動「建立／更新資料表 → 資料庫是空的才寫入 Demo 資料 → 必要時把舊的服務目錄升級成新版（8 個服務 × Bronze／Silver／Golden）→ 建置網站」（`vercel.json` → `npm run vercel-build`）。重新部署**不會**清掉已經送出的預約。
+> 程式已經準備好：每次部署會自動「建立／更新資料表 → 資料庫是空的才寫入工作室的初始資料（設定、管理員、營業時間、服務與方案、作品集、合約範本；**不含**假客戶、假預約）→ 必要時把舊的服務目錄升級成新版（8 個服務 × Bronze／Silver／Golden）→ 建置網站」（`vercel.json` → `npm run vercel-build`）。重新部署**不會**清掉已經送出的預約。
 
 ---
 
@@ -50,7 +50,7 @@ Vercel Marketplace 的 **Resend email**（Native integration）一定要填**你
 **B. 沒有網域（只適合 Demo）**
 
 1. 到 <https://resend.com> 用工作室信箱註冊 → **API Keys** 建一把 Key。
-2. 在 Vercel 專案 → Settings → Environment Variables 新增 `RESEND_API_KEY`（Sensitive，三個環境）。
+2. 在 Vercel 專案 → Settings → Environment Variables 新增 `RESEND_API_KEY`（Sensitive，勾 Production 和 Preview；Development 不需要，本機用 `.env`）。
 3. **限制**：Resend 只允許從 `onboarding@resend.dev` 寄信，而且**只能寄給你的 Resend 帳號 Email**。所以 Demo 期間：
    - 測試預約／詢問時，「客戶 Email」請填**你的 Resend 帳號 Email**，才收得到確認信與收據。
    - 寄給其他地址的信會在後台 **Emails** 顯示 *Failed*，並附上 Resend 的錯誤說明——網站其他功能不受影響。
@@ -64,7 +64,7 @@ Vercel Marketplace 的 **Resend email**（Native integration）一定要填**你
 1. 專案 → 上方 **Storage** → **Create Database** → 選 **Blob** → **Continue**。
 2. 名稱隨意（例如 `jcphotovision-photos`）；**Access 一定要選 Public**（網站訪客要能看到照片；建立後不能更改）；Region 選 **US East / Washington, D.C. (iad1)**。
 3. 建立後連到這個專案，勾選 **Production、Preview、Development** 全部環境，**Custom Prefix 留空**。
-4. 到 **Settings → Environment Variables** 確認多了 `BLOB_READ_WRITE_TOKEN`。
+4. 到 **Settings → Environment Variables** 確認多了 `BLOB_READ_WRITE_TOKEN` 或 `BLOB_STORE_ID`（較新的專案用後者，搭配 Vercel 的 OIDC 登入，不用 Token；兩種程式都支援）。
 5. 要等**重新部署**（下一步）之後才會生效；在那之前上傳會顯示 *Photo uploads aren't switched on yet*。
 
 > 照片會先在瀏覽器裡縮成最長邊 2400 px 的 WebP（另存一份 1000 px 的小圖給縮圖用），每張通常只有幾百 KB，手機原圖也能很快上傳。
@@ -74,7 +74,7 @@ Vercel Marketplace 的 **Resend email**（Native integration）一定要填**你
 1. 專案 → **Deployments** → 最新一筆右側 **⋯ → Redeploy**。
 2. 在 Build Logs 會看到：
    - `All migrations have been successfully applied.`（建立資料表）
-   - `Seeded demo data.`（寫入 Demo 服務與方案、作品集、範例預約）
+   - `Seeded the studio's starting data.`（寫入工作室設定、後台帳號、8 個服務與 24 個方案、作品集；不會寫入假客戶或假預約）
    - 已經部署過舊版的資料庫會多一行 `Catalogue upgraded to version 2: archived 4 old services, added 8.`：舊服務會被封存（舊預約保留），換成新的 8 個服務；之後每次部署都只會顯示 `Catalogue is up to date`。
    - 換上攝影師作品的那次部署會顯示 `Catalogue version 3: new photos on … services, … replaced 7 demo collections with 7.`：首頁主圖、About 圖、服務封面和作品集全部換成她的照片，並移除舊的 Unsplash 作品集（攝影師自己建立或改過封面的作品集會保留）。
    - 改成 Tallahassee 的那次部署會顯示 `Catalogue version 4: studio settings moved to Tallahassee (time zone now America/New_York).`：地點、時區（美東）和 Demo 電話／預約地點都改到 Tallahassee，Instagram 改成 `@jcphotovision`；如果已經在後台改過這些設定，就不會被覆蓋。
@@ -104,7 +104,7 @@ Vercel Marketplace 的 **Resend email**（Native integration）一定要填**你
 ## 給攝影師看之前
 
 - 把網址 `https://<專案名稱>.vercel.app` 給攝影師即可；後台帳密只給需要的人。
-- 範例預約、客戶、詢問是 Demo 假資料（Email 都是 `@example.com`，系統不會寄信給它們）。
+- 正式站不會寫入假客戶／假預約／假詢問：後台的 Bookings、Clients、Inquiries 一開始是空的，會出現的都是真的。
 - 網站照片都是攝影師在 Booksy 上的作品（`public/photos`），不再使用 Unsplash 示意圖。
 
 ## 已知限制（Demo 期間）
@@ -121,21 +121,26 @@ Vercel Marketplace 的 **Resend email**（Native integration）一定要填**你
 ## 常見問題
 
 - **Build 失敗：`Environment variable not found: DATABASE_URL`** → 步驟 2 還沒完成，或 Neon 沒連到 Production 環境。
-- **Build 失敗：`Set ADMIN_PASSWORD…`** → 步驟 1 的 `ADMIN_PASSWORD` 沒設（只有第一次寫入 Demo 資料時需要）。
-- **想清空資料重來** → Vercel → Storage → 你的 Neon 資料庫 → **Open in Neon** → Branches → 把 `main` 分支 **Reset** 或刪掉重建，然後 Redeploy（會重新寫入 Demo 資料）。這會刪除所有預約，請確定再做。
+- **Build 失敗：`Set ADMIN_PASSWORD…`** → 步驟 1 的 `ADMIN_PASSWORD` 沒設（只有第一次寫入初始資料時需要）。
+- **想清空資料重來** → Vercel → Storage → 你的 Neon 資料庫 → **Open in Neon** → Branches → 把 `main` 分支 **Reset** 或刪掉重建，然後 Redeploy（會重新寫入初始資料）。這會刪除所有預約，請確定再做。
 - **上傳照片顯示 *Photo uploads aren't switched on yet*** → 步驟 4 的 Blob 還沒連到專案，或連好之後還沒 Redeploy。
 - **上傳照片顯示 *The photo couldn't be saved*** → 多半是 Blob 建成了 Private：Vercel → Storage 刪掉它，照步驟 4 重建一個 **Public** 的，再 Redeploy。
-- **改了 `ADMIN_PASSWORD` 但登不進去** → 密碼只在第一次寫入 Demo 資料時使用；之後改環境變數不會改到已存在的帳號。
+- **改了 `ADMIN_PASSWORD` 但登不進去** → 密碼只在第一次寫入初始資料時使用；之後改環境變數不會改到已存在的帳號。
 
 ---
 
 ## 之後：從 Demo 到正式上線
 
-1. 買網域（例如 `jcphotovision.com`，可直接在 Vercel 買）→ Project → Settings → Domains 加入。
-2. Resend → Domains 驗證網域（DNS 在 Vercel 的話可一鍵設定），設定 `EMAIL_FROM="Jcphotovision <hello@jcphotovision.com>"`。
+1. 買網域：專案 → **Settings → Domains → Add Domain** → `jcphotovision.com` → **Buy**（約 $11.90／年，DNS 由 Vercel 管理）。同時加上 `www.jcphotovision.com` 並設定轉到主網域。網域設為正式網域後 **Redeploy**，Email 裡的連結會自動改用新網域（程式讀 Vercel 的 `VERCEL_PROJECT_PRODUCTION_URL`；沒有另外設 `APP_URL` 的話）。
+2. 讓 Resend 用自己的網域寄信（適用步驟 3 選 B、已在 resend.com 有帳號的情況；`RESEND_API_KEY` 不用換）：
+   1. 登入 <https://resend.com> → **Domains → Add Domain** → 填 `jcphotovision.com`，Region 選 **North Virginia (us-east-1)**。
+   2. Resend 會列出要加的 DNS 記錄（通常是 `send` 子網域的 MX 與 SPF〔TXT〕、`resend._domainkey` 的 DKIM〔TXT〕，另建議加 `_dmarc` 的 DMARC〔TXT〕）。
+   3. 到 Vercel → **Domains** → `jcphotovision.com` → **DNS Records** 逐筆新增（名稱、類型、值、MX 的 Priority 照 Resend 顯示的填）；或請 agent 用 `vercel dns add jcphotovision.com <名稱> <類型> <值>` 新增。
+   4. 回 Resend 按 **Verify**，等狀態變成 *Verified*（通常幾分鐘，最久可能數小時）。
+   5. Vercel 專案新增 `EMAIL_FROM="Jcphotovision <hello@jcphotovision.com>"`（三個環境）→ **Redeploy**。之後確認信、收據就能寄給任何客戶；客戶按回覆會寄到後台設定的工作室 Email。
 3. 升級 Vercel Pro；Neon 視用量升級。
 4. 串 Stripe：設定 `PAYMENT_PROVIDER=stripe`、`STRIPE_SECRET_KEY`、`STRIPE_WEBHOOK_SECRET`，Webhook 指向 `https://<網域>/api/webhooks/stripe`（先用測試金鑰）。
-5. 從後台換上真實作品與方案，刪除 Demo 預約資料。
+5. 在後台確認服務、方案、價格都是真實的（初始資料是預設目錄）。
 
 ## 本機開發（改用 PostgreSQL 之後）
 
@@ -143,7 +148,7 @@ Vercel Marketplace 的 **Resend email**（Native integration）一定要填**你
 npx prisma dev --name jasmine   # 啟動本機 Postgres，會印出一個 postgres:// 網址
 # 把網址填進 .env 的 DATABASE_URL 與 DATABASE_URL_UNPOOLED（範例見 .env.example）
 npm run db:migrate              # 建立資料表
-npm run db:seed                 # 寫入 Demo 資料（資料庫有資料時自動跳過）
+npm run db:seed                 # 寫入初始資料（資料庫有資料時自動跳過）；要測試用的假客戶／假預約：先設 SEED_SAMPLE_CLIENTS=1
 npm run dev
 ```
 

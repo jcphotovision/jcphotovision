@@ -8,8 +8,9 @@ import { prisma } from "./db";
 // Photos uploaded in the dashboard. The browser resizes each photo first (src/lib/prepare-photo.ts)
 // and sends a large and a small copy; they are stored side by side as <id>.<ext> and <id>-sm.<ext>,
 // which src/lib/image-loader.ts uses to serve the small copy to small images.
-// Storage: Vercel Blob when BLOB_READ_WRITE_TOKEN is set (production), else public/uploads on
-// this computer (local development only).
+// Storage: Vercel Blob when a store is connected (production), else public/uploads on this computer
+// (local development only). A connected store gives the project either BLOB_READ_WRITE_TOKEN or, on
+// newer projects, BLOB_STORE_ID, which @vercel/blob uses with the deployment's OIDC token.
 
 export const MAX_LARGE_BYTES = 3.4 * 1024 * 1024;
 export const MAX_SMALL_BYTES = 1024 * 1024;
@@ -47,7 +48,7 @@ export async function storeUpload(fd: FormData): Promise<UploadResult> {
   const names = [`${id}.${ext}`, `${id}-sm.${ext}`];
   let url: string;
   try {
-    if (process.env.BLOB_READ_WRITE_TOKEN) {
+    if (process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID) {
       const options = { access: "public" as const, contentType: large.type, addRandomSuffix: false, cacheControlMaxAge: 60 * 60 * 24 * 365 };
       const [stored] = await Promise.all([put(`uploads/${names[0]}`, large, options), put(`uploads/${names[1]}`, small, options)]);
       url = stored.url;

@@ -1,6 +1,8 @@
 // The studio's own photography (from its Booksy portfolio), served from public/photos.
 // Each photo has a large copy and a small "-sm" copy; src/lib/image-loader.ts picks one by width.
 // Generated — the width and height are those of the large copy.
+// Browsers cache /photos files for a year (next.config.ts): to change a photo, give it a new file name
+// (both copies) rather than overwriting the old file, or returning visitors keep seeing the old one.
 
 export type Photo = { src: string; width: number; height: number; alt: string };
 

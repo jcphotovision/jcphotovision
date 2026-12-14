@@ -1,6 +1,8 @@
-/* Demo data. Runs automatically on Vercel builds (only when the database is empty) and locally via `npm run db:seed`.
- * Imagery is the studio's own photography (prisma/photos.ts, served from public/photos).
- * Testimonials, clients and bookings below are placeholder content for development only. */
+/* The studio's starting data: settings, the admin account, opening hours, add-ons, the service
+ * catalogue, the portfolio (the studio's own photography: prisma/photos.ts, served from public/photos)
+ * and the default contract. Runs automatically on Vercel builds (only when the database is empty) and
+ * locally via `npm run db:seed`. Fake sample clients, bookings and inquiries are added only when
+ * SEED_SAMPLE_CLIENTS=1 (local testing). */
 import { PrismaClient, type Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { createHash } from "crypto";
@@ -108,112 +110,119 @@ async function main(adminEmail: string, passwordHash: string) {
     data: { name: "Portrait Session Agreement", isDefault: true, body: CONTRACT_TEMPLATE },
   });
 
-  // ─── Demo clients, bookings & payments ───────────────────────────────
-  const today = todayKey(TZ);
-  const nextWeekday = (offset: number, allowed: number[]) => {
-    let key = addDaysToKey(today, offset);
-    while (!allowed.includes(weekdayOfKey(key))) key = addDaysToKey(key, 1);
-    return key;
-  };
-  const demoBookings: {
-    client: { name: string; email: string; phone: string };
-    pkg: string;
-    dayOffset: number;
-    time: string;
-    status: "CONFIRMED" | "COMPLETED" | "PENDING_PAYMENT";
-    paid: "deposit" | "full" | "none";
-    location?: string;
-  }[] = [
-    { client: { name: "Olivia Bennett", email: "olivia.bennett@example.com", phone: "+1 850 555 0101" }, pkg: "outdoor-sessions-silver", dayOffset: -112, time: "16:00", status: "COMPLETED", paid: "full", location: "Lake Ella" },
-    { client: { name: "Marcus Lee", email: "marcus.lee@example.com", phone: "+1 850 555 0144" }, pkg: "headshot-sessions-bronze", dayOffset: -80, time: "11:00", status: "COMPLETED", paid: "full", location: "Studio" },
-    { client: { name: "Hannah & Theo Park", email: "hannah.park@example.com", phone: "+1 850 555 0190" }, pkg: "studio-sessions-silver", dayOffset: -52, time: "10:30", status: "COMPLETED", paid: "full", location: "Studio" },
-    { client: { name: "Sofia Ramirez", email: "sofia.ramirez@example.com", phone: "+1 850 555 0123" }, pkg: "creativity-sessions-golden", dayOffset: -24, time: "10:00", status: "COMPLETED", paid: "full", location: "Studio" },
-    { client: { name: "The Nguyen Family", email: "linh.nguyen@example.com", phone: "+1 850 555 0177" }, pkg: "outdoor-sessions-bronze", dayOffset: -9, time: "16:30", status: "COMPLETED", paid: "full", location: "Maclay Gardens" },
-    { client: { name: "Emma Collins", email: "emma.collins@example.com", phone: "+1 850 555 0165" }, pkg: "proposal-wedding-sessions-silver", dayOffset: 5, time: "16:30", status: "CONFIRMED", paid: "deposit", location: "Cascades Park" },
-    { client: { name: "Daniel Okafor", email: "daniel.okafor@example.com", phone: "+1 850 555 0110" }, pkg: "creativity-sessions-silver", dayOffset: 11, time: "10:00", status: "CONFIRMED", paid: "deposit", location: "Railroad Square" },
-    { client: { name: "Grace Kim", email: "grace.kim@example.com", phone: "+1 850 555 0188" }, pkg: "outdoor-sessions-silver", dayOffset: 18, time: "15:00", status: "CONFIRMED", paid: "deposit", location: "Tom Brown Park" },
-    { client: { name: "Ava Thompson", email: "ava.thompson@example.com", phone: "+1 850 555 0133" }, pkg: "studio-sessions-bronze", dayOffset: 26, time: "11:00", status: "CONFIRMED", paid: "deposit", location: "Studio" },
-  ];
+  // ─── Sample clients, bookings & inquiries (local testing only) ────────
+  // Fake clients (@example.com) with bookings, signed contracts, payments and inquiries, so the
+  // dashboard has something to show while developing. Off unless SEED_SAMPLE_CLIENTS=1, so a real
+  // deployment starts without any fake client records.
+  let sampleBookings = 0;
+  if (process.env.SEED_SAMPLE_CLIENTS === "1") {
+    const today = todayKey(TZ);
+    const nextWeekday = (offset: number, allowed: number[]) => {
+      let key = addDaysToKey(today, offset);
+      while (!allowed.includes(weekdayOfKey(key))) key = addDaysToKey(key, 1);
+      return key;
+    };
+    const demoBookings: {
+      client: { name: string; email: string; phone: string };
+      pkg: string;
+      dayOffset: number;
+      time: string;
+      status: "CONFIRMED" | "COMPLETED" | "PENDING_PAYMENT";
+      paid: "deposit" | "full" | "none";
+      location?: string;
+    }[] = [
+      { client: { name: "Olivia Bennett", email: "olivia.bennett@example.com", phone: "+1 850 555 0101" }, pkg: "outdoor-sessions-silver", dayOffset: -112, time: "16:00", status: "COMPLETED", paid: "full", location: "Lake Ella" },
+      { client: { name: "Marcus Lee", email: "marcus.lee@example.com", phone: "+1 850 555 0144" }, pkg: "headshot-sessions-bronze", dayOffset: -80, time: "11:00", status: "COMPLETED", paid: "full", location: "Studio" },
+      { client: { name: "Hannah & Theo Park", email: "hannah.park@example.com", phone: "+1 850 555 0190" }, pkg: "studio-sessions-silver", dayOffset: -52, time: "10:30", status: "COMPLETED", paid: "full", location: "Studio" },
+      { client: { name: "Sofia Ramirez", email: "sofia.ramirez@example.com", phone: "+1 850 555 0123" }, pkg: "creativity-sessions-golden", dayOffset: -24, time: "10:00", status: "COMPLETED", paid: "full", location: "Studio" },
+      { client: { name: "The Nguyen Family", email: "linh.nguyen@example.com", phone: "+1 850 555 0177" }, pkg: "outdoor-sessions-bronze", dayOffset: -9, time: "16:30", status: "COMPLETED", paid: "full", location: "Maclay Gardens" },
+      { client: { name: "Emma Collins", email: "emma.collins@example.com", phone: "+1 850 555 0165" }, pkg: "proposal-wedding-sessions-silver", dayOffset: 5, time: "16:30", status: "CONFIRMED", paid: "deposit", location: "Cascades Park" },
+      { client: { name: "Daniel Okafor", email: "daniel.okafor@example.com", phone: "+1 850 555 0110" }, pkg: "creativity-sessions-silver", dayOffset: 11, time: "10:00", status: "CONFIRMED", paid: "deposit", location: "Railroad Square" },
+      { client: { name: "Grace Kim", email: "grace.kim@example.com", phone: "+1 850 555 0188" }, pkg: "outdoor-sessions-silver", dayOffset: 18, time: "15:00", status: "CONFIRMED", paid: "deposit", location: "Tom Brown Park" },
+      { client: { name: "Ava Thompson", email: "ava.thompson@example.com", phone: "+1 850 555 0133" }, pkg: "studio-sessions-bronze", dayOffset: 26, time: "11:00", status: "CONFIRMED", paid: "deposit", location: "Studio" },
+    ];
 
-  for (const b of demoBookings) {
-    const pkg = packages[b.pkg];
-    const dateKey = nextWeekday(b.dayOffset, [0, 2, 3, 4, 5, 6]);
-    const startAt = zonedToUtc(dateKey, b.time, TZ);
-    const endAt = new Date(startAt.getTime() + pkg.durationMinutes * 60_000);
-    const total = pkg.price;
-    const deposit = Math.min(usd(50), total);
-    const client = await db.client.create({ data: b.client });
-    const signedAt = new Date(startAt.getTime() - 30 * 86_400_000);
-    const body = renderContract(CONTRACT_TEMPLATE, {
-      business_name: "Jcphotovision",
-      client_name: b.client.name,
-      client_email: b.client.email,
-      package_name: `${pkg.serviceName} — ${pkg.name}`,
-      session_date: formatDate(startAt, TZ),
-      session_time: formatTime(startAt, TZ),
-      duration: `${pkg.durationMinutes} minutes`,
-      location: b.location,
-      add_ons: "None",
-      total: `$${(total / 100).toFixed(2)}`,
-      deposit: `$${(deposit / 100).toFixed(2)}`,
-      balance: `$${((total - deposit) / 100).toFixed(2)}`,
-      today: formatDate(signedAt, TZ),
-    });
-    const payments: { amount: number; type: "DEPOSIT" | "BALANCE"; method: "CARD" | "BANK_TRANSFER"; provider: string; paidAt: Date }[] = [];
-    if (b.paid !== "none") payments.push({ amount: deposit, type: "DEPOSIT", method: "CARD", provider: "stripe", paidAt: signedAt });
-    if (b.paid === "full")
-      payments.push({ amount: total - deposit, type: "BALANCE", method: "BANK_TRANSFER", provider: "manual", paidAt: new Date(startAt.getTime() + 3 * 86_400_000) });
-
-    await db.booking.create({
-      data: {
-        reference: generateReference(),
-        clientId: client.id,
-        packageId: pkg.id,
-        serviceId: pkg.serviceId,
-        serviceName: pkg.serviceName,
-        status: b.status,
-        startAt,
-        endAt,
+    for (const b of demoBookings) {
+      const pkg = packages[b.pkg];
+      const dateKey = nextWeekday(b.dayOffset, [0, 2, 3, 4, 5, 6]);
+      const startAt = zonedToUtc(dateKey, b.time, TZ);
+      const endAt = new Date(startAt.getTime() + pkg.durationMinutes * 60_000);
+      const total = pkg.price;
+      const deposit = Math.min(usd(50), total);
+      const client = await db.client.create({ data: b.client });
+      const signedAt = new Date(startAt.getTime() - 30 * 86_400_000);
+      const body = renderContract(CONTRACT_TEMPLATE, {
+        business_name: "Jcphotovision",
+        client_name: b.client.name,
+        client_email: b.client.email,
+        package_name: `${pkg.serviceName} — ${pkg.name}`,
+        session_date: formatDate(startAt, TZ),
+        session_time: formatTime(startAt, TZ),
+        duration: `${pkg.durationMinutes} minutes`,
         location: b.location,
-        packageName: `${pkg.serviceName} — ${pkg.name}`,
-        packagePrice: pkg.price,
-        addOnsTotal: 0,
-        total,
-        depositAmount: deposit,
-        amountPaid: payments.reduce((s, p) => s + p.amount, 0),
-        currency: "USD",
-        confirmedAt: b.status === "PENDING_PAYMENT" ? null : signedAt,
-        createdAt: signedAt,
-        contract: {
-          create: {
-            templateId: template.id,
-            title: "Portrait Session Agreement",
-            body,
-            bodyHash: createHash("sha256").update(body).digest("hex"),
-            status: "SIGNED",
-            signedName: b.client.name,
-            signedAt,
-            signerIp: "127.0.0.1",
+        add_ons: "None",
+        total: `$${(total / 100).toFixed(2)}`,
+        deposit: `$${(deposit / 100).toFixed(2)}`,
+        balance: `$${((total - deposit) / 100).toFixed(2)}`,
+        today: formatDate(signedAt, TZ),
+      });
+      const payments: { amount: number; type: "DEPOSIT" | "BALANCE"; method: "CARD" | "BANK_TRANSFER"; provider: string; paidAt: Date }[] = [];
+      if (b.paid !== "none") payments.push({ amount: deposit, type: "DEPOSIT", method: "CARD", provider: "stripe", paidAt: signedAt });
+      if (b.paid === "full")
+        payments.push({ amount: total - deposit, type: "BALANCE", method: "BANK_TRANSFER", provider: "manual", paidAt: new Date(startAt.getTime() + 3 * 86_400_000) });
+
+      await db.booking.create({
+        data: {
+          reference: generateReference(),
+          clientId: client.id,
+          packageId: pkg.id,
+          serviceId: pkg.serviceId,
+          serviceName: pkg.serviceName,
+          status: b.status,
+          startAt,
+          endAt,
+          location: b.location,
+          packageName: `${pkg.serviceName} — ${pkg.name}`,
+          packagePrice: pkg.price,
+          addOnsTotal: 0,
+          total,
+          depositAmount: deposit,
+          amountPaid: payments.reduce((s, p) => s + p.amount, 0),
+          currency: "USD",
+          confirmedAt: b.status === "PENDING_PAYMENT" ? null : signedAt,
+          createdAt: signedAt,
+          contract: {
+            create: {
+              templateId: template.id,
+              title: "Portrait Session Agreement",
+              body,
+              bodyHash: createHash("sha256").update(body).digest("hex"),
+              status: "SIGNED",
+              signedName: b.client.name,
+              signedAt,
+              signerIp: "127.0.0.1",
+            },
+          },
+          payments: {
+            create: payments.map((p) => ({ ...p, currency: "USD", status: "SUCCEEDED", clientId: client.id, createdAt: p.paidAt })),
           },
         },
-        payments: {
-          create: payments.map((p) => ({ ...p, currency: "USD", status: "SUCCEEDED", clientId: client.id, createdAt: p.paidAt })),
-        },
-      },
+      });
+    }
+
+    await db.inquiry.createMany({
+      data: [
+        { name: "Chloe Martin", email: "chloe.martin@example.com", service: "Studio Sessions", serviceId: svc("studio-sessions"), eventDate: "Late January", message: "Hi there! I'd love a styled portrait session for my 30th birthday. Do you have availability on a weekend in late January?" },
+        { name: "Ryan Patel", email: "ryan.patel@example.com", service: "Headshot Sessions", serviceId: svc("headshot-sessions"), message: "Looking for team headshots for 8 people at our office. Can you quote for on-location?" },
+        { name: "Jordan & Priya", email: "jordan.priya@example.com", kind: "QUOTE", service: "Proposal & Wedding Sessions", serviceId: svc("proposal-wedding-sessions"), eventDate: "June 2027", message: "We're planning an intimate wedding for about 30 guests and would love a custom quote for ceremony and portraits.", details: [{ label: "Guests", value: "About 30" }, { label: "Coverage", value: "Ceremony and portraits, around 5 hours" }] },
+        { name: "Nina Alvarez", email: "nina.alvarez@example.com", kind: "COLLABORATION", service: "Creativity Sessions", serviceId: svc("creativity-sessions"), message: "I'm a stylist putting together a spring editorial and would love to collaborate on a shoot.", details: [{ label: "Portfolio", value: "instagram.com/nina.styles" }, { label: "Concept", value: "Soft pastel spring editorial, two looks" }, { label: "Compensation", value: "Open to discuss" }] },
+        { name: "Mia Lopez", email: "mia.lopez@example.com", service: "Outdoor Sessions", serviceId: svc("outdoor-sessions"), eventDate: "March", message: "Due in April — would love maternity photos in March, ideally outdoors.", status: "REPLIED" },
+      ],
     });
+    sampleBookings = demoBookings.length;
   }
 
-  await db.inquiry.createMany({
-    data: [
-      { name: "Chloe Martin", email: "chloe.martin@example.com", service: "Studio Sessions", serviceId: svc("studio-sessions"), eventDate: "Late January", message: "Hi there! I'd love a styled portrait session for my 30th birthday. Do you have availability on a weekend in late January?" },
-      { name: "Ryan Patel", email: "ryan.patel@example.com", service: "Headshot Sessions", serviceId: svc("headshot-sessions"), message: "Looking for team headshots for 8 people at our office. Can you quote for on-location?" },
-      { name: "Jordan & Priya", email: "jordan.priya@example.com", kind: "QUOTE", service: "Proposal & Wedding Sessions", serviceId: svc("proposal-wedding-sessions"), eventDate: "June 2027", message: "We're planning an intimate wedding for about 30 guests and would love a custom quote for ceremony and portraits.", details: [{ label: "Guests", value: "About 30" }, { label: "Coverage", value: "Ceremony and portraits, around 5 hours" }] },
-      { name: "Nina Alvarez", email: "nina.alvarez@example.com", kind: "COLLABORATION", service: "Creativity Sessions", serviceId: svc("creativity-sessions"), message: "I'm a stylist putting together a spring editorial and would love to collaborate on a shoot.", details: [{ label: "Portfolio", value: "instagram.com/nina.styles" }, { label: "Concept", value: "Soft pastel spring editorial, two looks" }, { label: "Compensation", value: "Open to discuss" }] },
-      { name: "Mia Lopez", email: "mia.lopez@example.com", service: "Outdoor Sessions", serviceId: svc("outdoor-sessions"), eventDate: "March", message: "Due in April — would love maternity photos in March, ideally outdoors.", status: "REPLIED" },
-    ],
-  });
-
-  console.log(`Seeded: ${Object.keys(services).length} services, ${Object.keys(packages).length} packages, ${collectionCount} collections, ${demoBookings.length} bookings.`);
+  console.log(`Seeded: ${Object.keys(services).length} services, ${Object.keys(packages).length} packages, ${collectionCount} collections, ${sampleBookings} sample bookings.`);
   console.log(`Admin login: ${adminEmail} (password from ADMIN_PASSWORD in .env)`);
 }
 
@@ -251,7 +260,7 @@ By signing below, the Client confirms they have read, understood and agree to th
 
 async function run() {
   if (await prisma.businessSettings.findUnique({ where: { id: 1 } })) {
-    console.log("Database already has data — skipping demo seed.");
+    console.log("Database already has data — skipping the seed.");
     return;
   }
   const adminEmail = process.env.ADMIN_EMAIL ?? "studio@jcphotovision.test";
@@ -266,7 +275,7 @@ async function run() {
     },
     { maxWait: 20_000, timeout: 120_000 },
   );
-  console.log("Seeded demo data.");
+  console.log("Seeded the studio's starting data.");
 }
 
 run()
