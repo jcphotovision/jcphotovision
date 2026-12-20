@@ -34,12 +34,10 @@ export default async function AboutPage() {
       <JsonLd data={photographerJsonLd(settings)} />
       <section className="container-x pt-28 pb-24 md:pt-40 md:pb-32">
         <div className="grid items-center gap-12 md:grid-cols-2 md:gap-20">
-          <Reveal>
-            <div className="tile relative aspect-[4/5] bg-mist">
-              {settings.aboutImage && <Image src={settings.aboutImage} alt={`${PHOTOGRAPHER}, the photographer behind ${settings.businessName}`} fill priority sizes="(min-width:768px) 50vw, 100vw" className="object-cover" />}
-            </div>
-          </Reveal>
-          <Reveal delay={150}>
+          <div className="tile relative aspect-[4/5] bg-mist">
+            {settings.aboutImage && <Image src={settings.aboutImage} alt={`${PHOTOGRAPHER}, the photographer behind ${settings.businessName}`} fill preload fetchPriority="high" sizes="(min-width:768px) 50vw, 100vw" className="object-cover" />}
+          </div>
+          <div className="animate-fade-up">
             <p className="eyebrow">About {PHOTOGRAPHER}</p>
             <h1 className="display mt-4 text-[clamp(3rem,7vw,6rem)]">
               Behind the <em>lens</em>.
@@ -59,7 +57,7 @@ export default async function AboutPage() {
               <Link href="/book" className="btn btn-primary btn-lg">Book a session</Link>
               <Link href="/contact" className="link-arrow text-[15px]">Say hello</Link>
             </div>
-          </Reveal>
+          </div>
         </div>
       </section>
 

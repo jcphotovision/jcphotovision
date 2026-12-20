@@ -3,18 +3,25 @@
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
-/** Fades content up when it scrolls into view (Apple-style). */
+/**
+ * Fades content up when it scrolls into view (Apple-style).
+ * Content stays hidden until the scripts have loaded, so don't wrap what visitors see first:
+ * use `animate-fade-up` there, or `eager` for the first items of a list.
+ */
 export function Reveal({
   children,
   delay = 0,
+  eager = false,
   className,
 }: {
   children: React.ReactNode;
   delay?: number;
+  /** Shown from the start, without the fade. */
+  eager?: boolean;
   className?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState(eager);
 
   useEffect(() => {
     const el = ref.current;

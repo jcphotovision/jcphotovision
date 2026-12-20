@@ -54,8 +54,9 @@ export async function OccasionPage({ id }: { id: OccasionId }) {
       <JsonLd data={breadcrumbJsonLd([{ name: settings.businessName, path: "/" }, { name: o.label, path: o.path }])} />
 
       <section className="container-x pt-28 pb-20 md:pt-40 md:pb-28">
+        {/* The first thing visitors see: no <Reveal> here, it would hide the heading and photo until the scripts have loaded. */}
         <div className="grid items-center gap-12 md:grid-cols-2 md:gap-20">
-          <Reveal>
+          <div className="animate-fade-up">
             {/* The small line is part of the heading: it carries the words people search for. */}
             <h1>
               <span className="eyebrow block">{o.keyword}</span>{" "}
@@ -75,13 +76,11 @@ export async function OccasionPage({ id }: { id: OccasionId }) {
               <Link href="#packages" className="btn btn-primary btn-lg">See packages</Link>
               <Link href="/contact" className="link-arrow text-[15px]">Ask a question</Link>
             </div>
-          </Reveal>
+          </div>
           {lead && (
-            <Reveal delay={150}>
-              <div className="tile relative aspect-[4/5] bg-mist">
-                <Image src={lead.url} alt={lead.alt ?? o.label} fill priority sizes="(min-width:768px) 50vw, 100vw" className="object-cover object-[50%_25%]" />
-              </div>
-            </Reveal>
+            <div className="tile relative aspect-[4/5] bg-mist">
+              <Image src={lead.url} alt={lead.alt ?? o.label} fill preload fetchPriority="high" sizes="(min-width:768px) 50vw, 100vw" className="object-cover object-[50%_25%]" />
+            </div>
           )}
         </div>
       </section>

@@ -84,7 +84,7 @@ export default async function ServicePage({ params, searchParams }: Props) {
 
       <section className="container-x pt-24 pb-16 md:pt-32 md:pb-20">
         <div className="grid gap-12 md:grid-cols-[1.05fr_1fr] md:items-center md:gap-16">
-          <Reveal>
+          <div className="animate-fade-up">
             <Link href="/services" className="text-[14px] text-muted hover:text-ink">
               ← All sessions
             </Link>
@@ -103,9 +103,9 @@ export default async function ServicePage({ params, searchParams }: Props) {
                 ))}
               </div>
             )}
-          </Reveal>
+          </div>
           <div className="tile relative aspect-[4/3] bg-mist md:aspect-[5/4]">
-            {service.coverImage && <Image src={service.coverImage} alt={service.name} fill priority sizes="(min-width:768px) 50vw, 100vw" className="object-cover object-[50%_30%]" />}
+            {service.coverImage && <Image src={service.coverImage} alt={service.name} fill preload fetchPriority="high" sizes="(min-width:768px) 50vw, 100vw" className="object-cover object-[50%_30%]" />}
           </div>
         </div>
       </section>

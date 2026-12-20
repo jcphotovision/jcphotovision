@@ -81,10 +81,10 @@ export default async function ServicesPage() {
       <section className="container-x pb-24 md:pb-32">
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {services.map((s, i) => (
-            <Reveal key={s.id} delay={(i % 3) * 100}>
+            <Reveal key={s.id} eager={i < 3} delay={(i % 3) * 100}>
               <Link href={`/services/${s.slug}`} className="tile group flex h-full flex-col bg-mist">
                 <div className="img-zoom relative aspect-[4/3] overflow-hidden">
-                  {s.coverImage && <Image src={s.coverImage} alt={s.name} fill sizes="(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw" className="object-cover object-[50%_30%]" />}
+                  {s.coverImage && <Image src={s.coverImage} alt={s.name} fill loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : "auto"} sizes="(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw" className="object-cover object-[50%_30%]" />}
                 </div>
                 <div className="flex flex-1 flex-col p-7">
                   <h2 className="display text-[2.1rem] leading-tight">{s.name}</h2>

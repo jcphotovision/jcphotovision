@@ -63,10 +63,10 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
       <section className="container-x pt-10 pb-28 md:pb-40">
         <div className="grid gap-x-6 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
           {collections.map((c, i) => (
-            <Reveal key={c.id} delay={(i % 3) * 100}>
+            <Reveal key={c.id} eager={i < 3} delay={(i % 3) * 100}>
               <Link href={`/portfolio/${c.slug}`} className="group block">
                 <div className="img-zoom tile relative aspect-[4/5] bg-mist">
-                  <Image src={c.coverImage} alt={c.title} fill sizes="(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw" className="object-cover" priority={i < 3} />
+                  <Image src={c.coverImage} alt={c.title} fill loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : "auto"} sizes="(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw" className="object-cover" />
                 </div>
                 <div className="mt-5 flex items-baseline justify-between gap-4">
                   <div>
