@@ -1,14 +1,20 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { JsonLd } from "@/components/json-ld";
 import { Reveal } from "@/components/reveal";
 import { PageIntro } from "@/components/site/page-intro";
 import { prisma } from "@/lib/db";
 import { formatMoney } from "@/lib/money";
 import { loadServices } from "@/lib/public-catalog";
+import { faqJsonLd } from "@/lib/seo";
 import { getSettings } from "@/lib/settings";
 
-export const metadata: Metadata = { title: "Sessions & Pricing" };
+export const metadata: Metadata = {
+  title: "Photography Sessions & Prices in Tallahassee",
+  description:
+    "Compare packages and prices for studio, outdoor, graduation, headshot, event and proposal photography in Tallahassee, Florida. Pick a date and book online.",
+};
 
 const FAQ = [
   {
@@ -39,6 +45,7 @@ export default async function ServicesPage() {
 
   return (
     <>
+      <JsonLd data={faqJsonLd(FAQ)} />
       <PageIntro
         eyebrow="Sessions & pricing"
         title={

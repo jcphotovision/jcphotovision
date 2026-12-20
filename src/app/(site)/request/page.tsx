@@ -8,7 +8,8 @@ import { serviceRequests } from "@/lib/public-catalog";
 import { REQUEST_COPY, isRequestType } from "@/lib/request-forms";
 import { RequestForm } from "./request-form";
 
-export const metadata: Metadata = { title: "Request" };
+// A form with many variations (?type, ?service): people reach it from the service pages, not from search.
+export const metadata: Metadata = { title: "Request", robots: { index: false, follow: true } };
 
 export default async function RequestPage({ searchParams }: { searchParams: Promise<{ type?: string; service?: string }> }) {
   const sp = await searchParams;

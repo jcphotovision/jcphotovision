@@ -5,7 +5,10 @@ import { getSettings } from "@/lib/settings";
 import { todayKey, tzShortName } from "@/lib/time";
 import { BookingWizard, type WizardService } from "./booking-wizard";
 
-export const metadata: Metadata = { title: "Book a Session" };
+export const metadata: Metadata = {
+  title: "Book a Photo Session in Tallahassee",
+  description: "Choose a session and package, pick an available date and time, and reserve it online with Jcphotovision in Tallahassee, Florida.",
+};
 
 type SearchParams = { package?: string; service?: string; category?: string };
 

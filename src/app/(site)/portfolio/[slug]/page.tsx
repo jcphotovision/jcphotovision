@@ -2,9 +2,12 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { JsonLd } from "@/components/json-ld";
 import { Reveal } from "@/components/reveal";
 import { MasonryGallery } from "@/components/site/masonry-gallery";
 import { prisma } from "@/lib/db";
+import { breadcrumbJsonLd, galleryJsonLd } from "@/lib/seo";
+import { getSettings } from "@/lib/settings";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -13,8 +16,16 @@ const RETIRED = new Set(["quiet-light", "golden-hour", "together", "family-stori
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const c = await prisma.portfolioCollection.findUnique({ where: { slug }, select: { title: true, description: true } });
-  return c ? { title: c.title, description: c.description ?? undefined } : {};
+  const [settings, c] = await Promise.all([
+    getSettings(),
+    prisma.portfolioCollection.findUnique({ where: { slug }, select: { title: true, subtitle: true, description: true } }),
+  ]);
+  if (!c) return {};
+  const by = `By ${settings.businessName}, portrait photographer${settings.location ? ` in ${settings.location}` : ""}.`;
+  return {
+    title: c.subtitle ? `${c.title}: ${c.subtitle}` : c.title,
+    description: [c.description, by].filter(Boolean).join(" "),
+  };
 }
 
 export default async function CollectionPage({ params }: Props) {
@@ -31,11 +42,14 @@ export default async function CollectionPage({ params }: Props) {
     orderBy: { sortOrder: "asc" },
     select: { slug: true, title: true, subtitle: true, coverImage: true },
   });
+  const settings = await getSettings();
   const idx = all.findIndex((c) => c.slug === slug);
   const next = all[(idx + 1) % all.length];
 
   return (
     <>
+      <JsonLd data={galleryJsonLd(collection, settings)} />
+      <JsonLd data={breadcrumbJsonLd([{ name: "Portfolio", path: "/portfolio" }, { name: collection.title, path: `/portfolio/${slug}` }])} />
       <section className="container-x pt-32 pb-12 md:pt-44 md:pb-16">
         <Reveal className="grid gap-8 md:grid-cols-[1.4fr_1fr] md:items-end">
           <div>

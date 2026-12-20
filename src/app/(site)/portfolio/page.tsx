@@ -6,7 +6,11 @@ import { PageIntro } from "@/components/site/page-intro";
 import { prisma } from "@/lib/db";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Portfolio" };
+export const metadata: Metadata = {
+  title: "Portrait Portfolio — Tallahassee Photographer",
+  description:
+    "Recent portraits by Jcphotovision, a photographer in Tallahassee, Florida: birthdays, graduates, families, maternity and newborn, studio beauty, men's portraits and creative sets.",
+};
 
 export default async function PortfolioPage({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
   const { category } = await searchParams;

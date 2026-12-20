@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { Eye } from "lucide-react";
+import { JsonLd } from "@/components/json-ld";
 import { PriceTag } from "@/components/price-tag";
 import { Reveal } from "@/components/reveal";
 import { getCurrentUser } from "@/lib/auth";
@@ -11,6 +12,7 @@ import { prisma } from "@/lib/db";
 import { formatMoney } from "@/lib/money";
 import { computeDeposit, depositLabel } from "@/lib/pricing";
 import { loadServices } from "@/lib/public-catalog";
+import { breadcrumbJsonLd, serviceDescription, serviceJsonLd, withCity } from "@/lib/seo";
 import { getSettings } from "@/lib/settings";
 import { formatDate } from "@/lib/time";
 
@@ -18,8 +20,14 @@ type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ previe
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const s = await prisma.serviceCategory.findUnique({ where: { slug }, select: { name: true, description: true, status: true } });
-  return s ? { title: s.name, description: s.description ?? undefined, robots: s.status === "PUBLISHED" ? undefined : { index: false } } : {};
+  const settings = await getSettings();
+  const [s] = await loadServices(settings, { slug }, ["PUBLISHED", "HIDDEN", "DRAFT", "ARCHIVED"]);
+  if (!s) return {};
+  return {
+    title: withCity(s.name, settings),
+    description: serviceDescription(s, settings),
+    robots: s.status === "PUBLISHED" ? undefined : { index: false },
+  };
 }
 
 export default async function ServicePage({ params, searchParams }: Props) {
@@ -57,6 +65,12 @@ export default async function ServicePage({ params, searchParams }: Props) {
 
   return (
     <>
+      {service.status === "PUBLISHED" && (
+        <>
+          <JsonLd data={serviceJsonLd(service, settings)} />
+          <JsonLd data={breadcrumbJsonLd([{ name: "Sessions", path: "/services" }, { name: service.name, path: `/services/${service.slug}` }])} />
+        </>
+      )}
       {isPreview && admin && (
         <div className="fixed inset-x-0 bottom-0 z-50 flex items-center justify-center gap-2 bg-inverse px-4 py-3 text-[13px] text-white">
           <Eye className="h-4 w-4" /> Preview — this service is <strong>{SERVICE_STATUS[service.status].label}</strong>. {SERVICE_STATUS[service.status].hint}.

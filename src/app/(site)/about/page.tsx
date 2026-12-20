@@ -5,7 +5,10 @@ import { Reveal } from "@/components/reveal";
 import { prisma } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 
-export const metadata: Metadata = { title: "About" };
+export const metadata: Metadata = {
+  title: "About — Portrait Photographer in Tallahassee",
+  description: "About Jcphotovision, a portrait photographer based in Tallahassee, Florida, working in the studio and on location: the approach, and what a session is like.",
+};
 
 const PILLARS = [
   { title: "Unhurried", body: "Sessions are never rushed. We take the time to talk, laugh and settle in — the best portraits happen once you forget the camera." },

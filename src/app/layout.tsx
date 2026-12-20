@@ -13,11 +13,12 @@ const cormorant = Cormorant_Garamond({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Jcphotovision — Editorial Portrait Photography", template: "%s — Jcphotovision" },
+  title: { default: "Tallahassee Portrait Photographer — Jcphotovision", template: "%s — Jcphotovision" },
   description:
-    "Portrait photography in Tallahassee, Florida. Birthdays, graduation, family & maternity, headshots and creative sessions — book online.",
+    "Portrait photography in Tallahassee, Florida: birthdays, graduation, family and maternity, headshots, proposals and events. See prices and book online.",
   metadataBase: new URL(siteOrigin()),
-  openGraph: { type: "website", siteName: "Jcphotovision" },
+  openGraph: { type: "website", siteName: "Jcphotovision", locale: "en_US" },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {

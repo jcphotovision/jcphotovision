@@ -1,11 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { JsonLd } from "@/components/json-ld";
 import { Reveal } from "@/components/reveal";
 import { prisma } from "@/lib/db";
+import { businessJsonLd } from "@/lib/seo";
 import { getSettings } from "@/lib/settings";
 import { ContactForm } from "./contact-form";
 
-export const metadata: Metadata = { title: "Contact" };
+export const metadata: Metadata = {
+  title: "Contact a Tallahassee Photographer",
+  description: "Email, call or send a message to Jcphotovision, a portrait photographer in Tallahassee, Florida. Ask a question or plan a custom session.",
+};
 
 export default async function ContactPage() {
   const [settings, categories] = await Promise.all([
@@ -15,6 +20,7 @@ export default async function ContactPage() {
 
   return (
     <section className="container-x pt-32 pb-28 md:pt-44 md:pb-40">
+      <JsonLd data={await businessJsonLd(settings)} />
       <div className="grid gap-16 md:grid-cols-[1fr_1.4fr] md:gap-24">
         <Reveal>
           <p className="eyebrow">Contact</p>

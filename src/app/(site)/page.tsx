@@ -1,12 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import { HeroPhoto } from "@/components/hero-photo";
+import { JsonLd } from "@/components/json-ld";
 import { Reveal } from "@/components/reveal";
 import { prisma } from "@/lib/db";
 import { formatMoney } from "@/lib/money";
 import { getSettings } from "@/lib/settings";
 import { allowanceLines, durationText, effectivePrice } from "@/lib/catalog";
 import { loadServices } from "@/lib/public-catalog";
+import { businessJsonLd } from "@/lib/seo";
 import { splitLines } from "@/lib/utils";
 
 const STEPS = [
@@ -16,12 +18,8 @@ const STEPS = [
   { n: "04", title: "Your gallery", body: "Retouched portraits delivered to a private online gallery — favourite, download and share in full resolution." },
 ];
 
-// Placeholder testimonials for development — replace with real client words before launch.
-const TESTIMONIALS = [
-  { quote: "I've never felt comfortable in front of a camera. Somehow these are the first photos of myself I actually love.", name: "Olivia B.", session: "Signature Portrait" },
-  { quote: "Calm, kind and incredibly talented. The whole experience — from booking to the gallery — felt effortless.", name: "Sofia R.", session: "Editorial Portrait" },
-  { quote: "She caught the way we look at each other. We'll be framing these for the rest of our lives.", name: "Emma & James", session: "Couples Session" },
-];
+// Real clients' own words only, used with their permission. The section stays hidden while this is empty.
+const TESTIMONIALS: { quote: string; name: string; session: string }[] = [];
 
 export default async function HomePage() {
   const [settings, collections, categories, signature] = await Promise.all([
@@ -40,14 +38,21 @@ export default async function HomePage() {
   ]);
 
   const currency = settings.currency;
+  const [business, heroPhoto] = await Promise.all([
+    businessJsonLd(settings),
+    settings.heroImage ? prisma.portfolioImage.findFirst({ where: { url: settings.heroImage }, select: { alt: true } }) : null,
+  ]);
 
   return (
     <>
+      <JsonLd data={business} />
+
       {/* ─── Hero ─────────────────────────────────────────────── */}
       <section className="relative isolate h-[100svh] min-h-[620px] overflow-hidden bg-black text-white">
         {settings.heroImage && (
           <HeroPhoto
             src={settings.heroImage}
+            alt={heroPhoto?.alt || `Portrait by ${settings.businessName}`}
             focusX={settings.heroFocusX}
             focusY={settings.heroFocusY}
             filter={settings.heroFilter}
@@ -59,13 +64,16 @@ export default async function HomePage() {
         )}
         <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/5 to-black/70" />
         <div className="container-x relative z-10 flex h-full flex-col items-center justify-end pb-20 text-center md:pb-28">
-          <p className="eyebrow animate-fade-up text-white/75 [animation-delay:200ms]">
-            {settings.tagline}
-            {settings.location ? ` · ${settings.location.split(",")[0]}` : ""}
-          </p>
-          <h1 className="display animate-fade-up mt-5 text-[clamp(3.25rem,10vw,9rem)] text-balance [animation-delay:350ms]">
-            Portraits that feel <br className="hidden sm:block" />
-            like <em>you</em>.
+          {/* The small line is part of the heading: it says what the studio does and where. */}
+          <h1>
+            <span className="eyebrow animate-fade-up block text-white/75 [animation-delay:200ms]">
+              {settings.tagline}
+              {settings.location ? ` · ${settings.location.split(",")[0]}` : ""}
+            </span>{" "}
+            <span className="display animate-fade-up mt-5 block text-[clamp(3.25rem,10vw,9rem)] text-balance [animation-delay:350ms]">
+              Portraits that feel <br className="hidden sm:block" />
+              like <em>you</em>.
+            </span>
           </h1>
           <p className="animate-fade-up mt-6 max-w-xl text-[17px] text-white/80 md:text-xl [animation-delay:500ms]">
             Intimate, editorial and timeless — portrait sessions designed around who you are.
@@ -221,25 +229,27 @@ export default async function HomePage() {
       )}
 
       {/* ─── Testimonials ─────────────────────────────────────── */}
-      <section className="bg-inverse py-28 text-white md:py-36">
-        <div className="container-x">
-          <Reveal className="text-center">
-            <p className="eyebrow text-white/50">Kind words</p>
-          </Reveal>
-          <div className="mt-14 grid gap-14 md:grid-cols-3 md:gap-10">
-            {TESTIMONIALS.map((t, i) => (
-              <Reveal key={t.name} delay={i * 120}>
-                <figure className="text-center">
-                  <blockquote className="display text-[1.9rem] leading-[1.2] md:text-[2.1rem]">&ldquo;{t.quote}&rdquo;</blockquote>
-                  <figcaption className="mt-8 text-[13px] tracking-wide text-white/55">
-                    {t.name} · {t.session}
-                  </figcaption>
-                </figure>
-              </Reveal>
-            ))}
+      {TESTIMONIALS.length > 0 && (
+        <section className="bg-inverse py-28 text-white md:py-36">
+          <div className="container-x">
+            <Reveal className="text-center">
+              <p className="eyebrow text-white/50">Kind words</p>
+            </Reveal>
+            <div className="mt-14 grid gap-14 md:grid-cols-3 md:gap-10">
+              {TESTIMONIALS.map((t, i) => (
+                <Reveal key={t.name} delay={i * 120}>
+                  <figure className="text-center">
+                    <blockquote className="display text-[1.9rem] leading-[1.2] md:text-[2.1rem]">&ldquo;{t.quote}&rdquo;</blockquote>
+                    <figcaption className="mt-8 text-[13px] tracking-wide text-white/55">
+                      {t.name} · {t.session}
+                    </figcaption>
+                  </figure>
+                </Reveal>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* ─── Closing CTA ──────────────────────────────────────── */}
       <section className="relative overflow-hidden bg-black text-white">

@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
  */
 export function HeroPhoto({
   src,
+  alt = "",
   focusX,
   focusY,
   filter,
@@ -17,6 +18,8 @@ export function HeroPhoto({
   onAspect,
 }: {
   src: string;
+  /** What the photo shows; leave empty for previews. */
+  alt?: string;
   focusX: number;
   focusY: number;
   filter: string;
@@ -31,7 +34,7 @@ export function HeroPhoto({
     <>
       <Image
         src={src}
-        alt=""
+        alt={alt}
         fill
         priority={priority}
         sizes={sizes}
