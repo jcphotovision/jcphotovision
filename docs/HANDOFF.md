@@ -2,11 +2,12 @@
 
 > 給接手的人或 AI agent：先讀這份，再讀 [DEPLOY.md](DEPLOY.md)（完整部署步驟）。
 > 這個 repo 是 **Public**：這裡只放名稱和連結，**密碼、API Key、Token 一律不要寫進來**（它們只在 Vercel 的 Environment Variables 和本機 `.env`）。
-> 最後更新：2026-12-19
+> 最後更新：2026-12-20
 
 ## 專案是什麼
 
-- 工作室：**Jcphotovision**（J 大寫、**結尾沒有 s**）。美國佛州 Tallahassee 的人像攝影師；時區 America/New_York。
+- 工作室：**Jcphotovision**（J 大寫、**結尾沒有 s**）。美國佛州 Tallahassee 的人像攝影師 **Jasmine**；時區 America/New_York。主要業務是畢業照、家庭照和節慶照。
+- 攝影師確認過的事實與待確認事項：[STUDIO-FACTS.md](STUDIO-FACTS.md)。沒寫在那裡的事不要寫到網站上。
 - 網站：作品集、服務與 Bronze／Silver／Golden 方案、線上預約（簽約＋付訂金）、詢問與報價、後台（/admin）。
 - 目前是給攝影師看的 **免費 Demo**：Vercel Hobby、付款是模擬（`PAYMENT_PROVIDER=mock`）。正式收錢前要升級 Vercel Pro 並接 Stripe（見 DEPLOY.md 最後一節）。
 - 公開聯絡資訊：jcphotovision02@gmail.com、+1 (850) 559-5972、Instagram [@jcphotovision](https://instagram.com/jcphotovision)。
@@ -48,7 +49,7 @@
 
 **付款**：目前是模擬的，按一下就會把訂金記成已付、預約記成已確認，但沒有真的收到錢；正式宣傳前一定要處理。擁有者要接 Stripe Checkout 收訂金（有舊的 Stripe 帳號），準備事項見 DEPLOY.md「之後」第 4 點；尾款仍在線下收、在後台記錄。
 
-**SEO 與 GEO**：計劃與進度在 [SEO.md](SEO.md)（技術部分 2026-12-19 完成），內容撰寫路線圖（要寫什麼、交稿時間）在 [CONTENT.md](CONTENT.md)；給攝影師用 AI 作答的每頁提示在 [CONTENT-PROMPTS.md](CONTENT-PROMPTS.md)，網頁版（有複製按鈕，擁有者的 Claude artifact，由擁有者分享）：<https://claude.ai/artifact/5MGzqELYqtbsipAVbDMJLv>。攝影師交回的結果有固定格式（Facts I confirmed／Search listing／Page draft／To confirm），agent 據此做成網頁與結構化資料。
+**SEO 與 GEO**：計劃與進度在 [SEO.md](SEO.md)（技術部分 2026-12-19 完成），關鍵字調查在 [KEYWORDS.md](KEYWORDS.md)，內容撰寫路線圖（要寫什麼、交稿時間）在 [CONTENT.md](CONTENT.md)；給攝影師用 AI 作答的每頁提示在 [CONTENT-PROMPTS.md](CONTENT-PROMPTS.md)，網頁版（有複製按鈕，擁有者的 Claude artifact，由擁有者分享）：<https://claude.ai/artifact/5MGzqELYqtbsipAVbDMJLv>。攝影師交回的結果有固定格式（Facts I confirmed／Search listing／Page draft／To confirm），agent 據此做成網頁與結構化資料。
 
 ## Repo 目前狀態
 
@@ -75,5 +76,7 @@
 - 照片：`public/photos` 是攝影師本人作品（大圖＋`-sm` 小圖，清單在 `prisma/photos.ts`）；不要用圖庫照片。後台上傳的照片走 `src/lib/uploads.ts`（Blob；本機存 `public/uploads`，不進 git）。
 - ⚠️ `/photos/*` 讓瀏覽器快取一年（`next.config.ts` 的 `headers()`）：要換掉某張作品照時，**用新檔名**（大圖和 `-sm` 都要），不要用同一個檔名覆蓋，否則老訪客會一直看到舊照片。作品照留在 `public`、不搬到 Blob：Hobby 方案 Blob 每月只有 10 GB 流量（超過會停用 30 天），網站靜態檔有 100 GB；速度兩者差不多。
 - SEO 程式：標題與描述寫在各頁的 `metadata`，結構化資料在 `src/lib/seo.ts`，分享預覽圖在各 `opengraph-image.ts`（`src/lib/share-image.ts` 把封面照轉成 1200×630 JPEG）。網址都來自 `siteOrigin()`，不要寫死網域。
+- 主力業務頁（畢業照、家庭照、節慶照）：文字、照片和對應服務都在 `src/lib/occasions.ts`，版面在 `src/components/site/occasion-page.tsx`；價格從資料庫讀。**不要替每個學校或城鎮各開一頁**（Google 會當成 doorway pages）。畢業典禮日期那段過了 2027-05-01 會自動隱藏，之後要換成下一季。
+- 營業到午夜：結束時間存成 `24:00`（後台顯示 12:00 AM）。
 - **客戶評論只能放真的**：首頁的評論區在 `src/app/(site)/page.tsx` 的 `TESTIMONIALS`，是空的時候整區不顯示（2026-12-19 移除了開發時的三則假評論）。
 - 正式站的資料不要直接改；正式資料庫只透過部署時的 migration／upgrade 修改。

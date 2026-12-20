@@ -5,7 +5,11 @@
 > - **SEO**（Search Engine Optimization）：讓網站在 Google、Bing 的搜尋結果和地圖裡排得前面。
 > - **GEO**（Generative Engine Optimization）：讓 AI 搜尋在回答時提到、引用這個網站。AI 搜尋讀的是同一批網頁索引，再加上評論與第三方網站，所以 SEO 做好是 GEO 的前提；GEO 多要求「事實寫清楚、到處一致、別人也在講你」。
 >
-> **進度（2026-12-19）**：網域已買好並設成正式網址；第 3 節的技術項目已完成（第 8 點的速度與第 9 點的提交 sitemap 除外）。下一步是 👤 Google 商家檔案、Search Console，以及第 4 節的內容。
+> **進度（2026-12-20）**：
+> - 網域已買好並設成正式網址；第 3 節的技術項目已完成（第 8 點的速度與第 9 點的提交 sitemap 除外）。
+> - 關鍵字調查完成，見 [KEYWORDS.md](KEYWORDS.md)。攝影師確認過的事實在 [STUDIO-FACTS.md](STUDIO-FACTS.md)。
+> - 三個主力業務各有一頁：`/tallahassee-graduation-photographer`、`/tallahassee-family-photographer`、`/tallahassee-holiday-photos`（文字在 `src/lib/occasions.ts`）。關於頁、常見問題、聯絡頁也補上了真實資料。
+> - 下一步是 👤 Google 商家檔案、Search Console 和評論，以及 STUDIO-FACTS.md 的待確認事項。
 >
 > 圖示：👤 = 擁有者／攝影師要做或要提供資料；🤖 = agent 改程式。
 
@@ -42,9 +46,17 @@
    - 程式的標準網址、sitemap 會自動跟著正式網域走（用的是 `VERCEL_PROJECT_PRODUCTION_URL`），重新部署即可。
 2. **建立或認領 Google 商家檔案**（<https://business.google.com>）：
    - 類別：Photographer／Portrait studio；名稱 **Jcphotovision**（和網站一字不差）。
-   - 有對外開放的工作室就填地址；沒有的話選「服務範圍型商家」，填 Tallahassee 與周邊地區，地址不公開。
-   - 填電話 +1 (850) 559-5972、網站、預約連結、服務與價格、營業時間；上傳 10 張以上作品照。
-3. **Google Search Console** 和 **Bing Webmaster Tools** 驗證網站（Bing 可以直接從 Search Console 匯入）。ChatGPT 的搜尋大量依賴 Bing 的索引，所以 Bing 不能省。
+   - **目前還沒有檔案**（2026-12-20）。工作室是租用的，房東已同意公開地址。Google 看的不是產權，而是有沒有固定招牌、客人會不會到現場：
+     - **沒有固定招牌**（牆面、門或窗上的 Jcphotovision）→ 建成「服務範圍型商家」：隱藏地址，服務範圍填 Tallahassee、Quincy、Havana、Woodville。
+     - **有固定招牌，而且在那裡接待客人** → 可以顯示地址 3048 W Tharpe St, Tallahassee, FL 32303，再加服務範圍（Google 稱為 hybrid）。
+     - **決定（2026-12-20）**：擁有者說可以裝招牌，所以走「顯示地址＋服務範圍」。紙板不建議：Google 要求店名印在固定的物件上（招牌、牆面或窗戶），沒有提到紙板或臨時招牌；用門窗貼字或釘上的小招牌比較保險。
+     - 步驟：裝好招牌 → <https://business.google.com/add> 用工作室的 Google 帳號建立 → 照畫面填資料 → 手機錄影驗證（審核最多 5 個工作天；之後最多 30 天才會穩定出現在搜尋結果）。
+     - 一個商家只能有一個檔案；之後裝了招牌，改原本的檔案就好，不要另外建一個。
+     - 只接受預約的商家，Google 說不要填營業時間。
+     - 驗證方式由 Google 決定，常見的是手機錄影，要拍到街道、器材和工作情形；有顯示地址的還要拍到招牌。
+     - 規定：[商家檔案準則](https://support.google.com/business/answer/3038177?hl=en)、[服務範圍](https://support.google.com/business/answer/9157481?hl=en)、[資格](https://support.google.com/business/answer/13763036?hl=en)、[錄影驗證](https://support.google.com/business/answer/14271705?hl=en)、[建立檔案](https://support.google.com/business/answer/2911778?hl=en)
+   - 填電話 +1 (850) 559-5972、網站、預約連結、服務與價格；上傳 10 張以上作品照。
+3. **Google Search Console** 和 **Bing Webmaster Tools** 驗證網站（Bing 可以直接從 Search Console 匯入）。Bing 免費、幾分鐘就好，一起做。
 4. **決定 AI 爬蟲政策**（見第 5 節）：要不要讓 AI 公司拿網站內容和照片「訓練模型」。只允許「搜尋用」的爬蟲也可以。
 5. **提供資料**（內容階段會用到，不能由 agent 編造）：
    - 攝影師的名字、簡介、經歷、拍攝風格；一張本人照片。
@@ -86,16 +98,26 @@
 
 ## 5. GEO：讓 AI 搜尋提到我們
 
-AI 搜尋回答「Tallahassee 推薦的人像攝影師」時，會綜合：搜尋索引裡的網頁、Google 商家檔案與評論、Yelp／Reddit／在地推薦文章、社群資料。具體做法：
+AI 搜尋回答「Tallahassee 推薦的人像攝影師」時，會綜合：搜尋索引裡的網頁、商家名錄與評論、在地推薦文章、社群資料。**各家看的來源不同**（2026-12-20 查證）：
 
-1. **先被索引**：第 1 階段的 sitemap、Search Console、Bing Webmaster Tools。ChatGPT 搜尋大量用 Bing；Google AI 模式／AI Overviews 用 Google 的索引；Perplexity 有自己的爬蟲。
+| AI | 主要來源 | 對應要做的事 |
+|---|---|---|
+| ChatGPT | **Yelp**（80% 的在地回答引用它）、商家自己的網站；幾乎不用 Google 商家檔案 | 建立 Yelp 商家頁、讓網站允許 `OAI-SearchBot`（已允許） |
+| Google AI 模式、AI Overviews | **Google 商家檔案** | 建立商家檔案、累積 Google 評論 |
+
+- 所以 Google 商家檔案**不是** ChatGPT 找到我們的必要條件，但對 Google 搜尋、地圖和 Google 的 AI 很重要。
+- 來源：[BrightLocal 研究](https://www.brightlocal.com/resources/ai-directory-sources/)（美、英、澳 1,355 個商家地點，沒有單獨列出攝影業）、[BrightLocal 在地 AI 能見度研究](https://www.brightlocal.com/research/local-ai-visibility-study/)、[OpenAI 說明](https://help.openai.com/en/articles/9237897-chatgpt-search)（允許爬蟲只是有資格出現，不保證）。
+
+具體做法：
+
+1. **先被索引**：第 1 階段的 sitemap、Search Console、Bing Webmaster Tools。OpenAI 沒有公開 ChatGPT 用多少 Bing 的資料，但提交 Bing 免費又快；Google AI 模式／AI Overviews 用 Google 的索引；Perplexity 有自己的爬蟲。
 2. **AI 爬蟲政策**（`robots.txt`）：
    - 「搜尋／引用用」的爬蟲（例如 OpenAI 的 `OAI-SearchBot`、`ChatGPT-User`，Perplexity 的 `PerplexityBot`，Anthropic 的 `Claude-SearchBot`、`Claude-User`）建議**允許**，否則 AI 搜尋不會引用網站。
    - 「訓練模型用」的爬蟲（例如 `GPTBot`、`ClaudeBot`、`Google-Extended`、`CCBot`）可以擋：擋掉不影響 Google 搜尋排名，也能保護攝影師的作品不被拿去訓練。**由擁有者決定。**
    - 實作時再對照各家最新的爬蟲名稱。
 3. **事實寫成文字，而且到處一致**：名稱（Jcphotovision，沒有 s）、電話、城市、服務、價格，在網站、Google 商家檔案、Instagram、Booksy、Yelp、Facebook、Apple 商家（Apple Business Connect）、Bing Places 都要一模一樣。結構化資料裡用 `sameAs` 把這些帳號連起來。
 4. **可以被引用的內容**：清楚的服務說明、價格、FAQ、在地地點（第 2 階段）。寫在 HTML 文字裡，不要只放在圖片上。
-5. **別人在講你**：評論（Google 商家檔案最重要）、在地合作夥伴（化妝師、場地、花店）互相連結、FSU／FAMU 學生社團、Tallahassee 在地部落格與「best photographers」名單。
+5. **別人在講你**：評論（Google 的 AI 看 Google 評論，ChatGPT 看 Yelp；注意 Yelp 不鼓勵主動請客人留評論）、在地合作夥伴（化妝師、場地、花店）互相連結、FSU／FAMU 學生社團、Tallahassee 在地部落格與「best photographers」名單。
 6. `llms.txt`：成本低可以加，但目前主要 AI 搜尋不太依賴它，優先度低。
 
 ## 6. 第 3 階段：持續經營（👤 為主）
@@ -123,5 +145,5 @@ AI 搜尋回答「Tallahassee 推薦的人像攝影師」時，會綜合：搜�
 | 2 | 🤖 | 第 1 階段技術 SEO（可以和 1 同時做） |
 | 3 | 👤 | Search Console、Bing Webmaster Tools 驗證並提交 sitemap |
 | 4 | 👤→🤖 | 提供攝影師資料、地點、評論 → 擴寫關於頁、服務頁、FAQ |
-| 5 | 🤖 | 2027 年 2 月前完成畢業照頁面 |
+| 5 | 🤖 | ✅ 畢業照、家庭照、節慶照頁面第一版（2026-12-20）；已加上 Cascades Park、Tom Brown Park |
 | 6 | 👤 | 持續累積評論、經營商家檔案與 Instagram；每月檢查成效 |
