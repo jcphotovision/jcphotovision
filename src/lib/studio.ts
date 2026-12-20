@@ -13,6 +13,11 @@ export const STUDIO_CITY_LINE = `${STUDIO_ADDRESS.city}, ${STUDIO_ADDRESS.region
 export const STUDIO_ADDRESS_LINE = `${STUDIO_ADDRESS.street}, ${STUDIO_CITY_LINE}`;
 /** The address in Google Maps. */
 export const STUDIO_MAP_URL = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(STUDIO_ADDRESS_LINE)}`;
+/** The studio's other public profiles. Instagram has its own field in the dashboard settings. */
+export const OTHER_PROFILES = [
+  { name: "TikTok", handle: "@jcphotovision", url: "https://www.tiktok.com/@jcphotovision" },
+  { name: "Threads", handle: "@jcphotovision", url: "https://www.threads.com/@jcphotovision" },
+];
 /** Public parks in Tallahassee where outdoor sessions can take place. */
 export const PARKS = ["Cascades Park", "Tom Brown Park"];
 /** Towns around Tallahassee where sessions also take place, without a travel fee. */

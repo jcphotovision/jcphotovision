@@ -6,7 +6,7 @@ import { prisma } from "@/lib/db";
 import { describeHours } from "@/lib/hours";
 import { businessJsonLd } from "@/lib/seo";
 import { getSettings } from "@/lib/settings";
-import { NEARBY_TOWNS, STUDIO_ADDRESS, STUDIO_CITY_LINE, STUDIO_MAP_URL } from "@/lib/studio";
+import { NEARBY_TOWNS, OTHER_PROFILES, STUDIO_ADDRESS, STUDIO_CITY_LINE, STUDIO_MAP_URL } from "@/lib/studio";
 import { ContactForm } from "./contact-form";
 
 export const metadata: Metadata = {
@@ -64,16 +64,23 @@ export default async function ContactPage() {
                 ))}
               </div>
             )}
-            {settings.instagram && (
-              <div>
-                <dt className="eyebrow mb-1.5">Instagram</dt>
+            <div>
+              <dt className="eyebrow mb-1.5">Social</dt>
+              {settings.instagram && (
                 <dd>
                   <a href={`https://instagram.com/${settings.instagram}`} target="_blank" rel="noreferrer" className="hover:underline">
-                    @{settings.instagram}
+                    Instagram @{settings.instagram}
                   </a>
                 </dd>
-              </div>
-            )}
+              )}
+              {OTHER_PROFILES.map((p) => (
+                <dd key={p.name}>
+                  <a href={p.url} target="_blank" rel="noreferrer" className="hover:underline">
+                    {p.name} {p.handle}
+                  </a>
+                </dd>
+              ))}
+            </div>
           </dl>
         </Reveal>
         <Reveal delay={150}>

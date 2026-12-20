@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { STUDIO_ADDRESS, STUDIO_CITY_LINE, STUDIO_MAP_URL } from "@/lib/studio";
+import { OTHER_PROFILES, STUDIO_ADDRESS, STUDIO_CITY_LINE, STUDIO_MAP_URL } from "@/lib/studio";
 
 type Props = {
   businessName: string;
@@ -79,6 +79,13 @@ export function SiteFooter({ businessName, email, phone, instagram, categories, 
                   </a>
                 </li>
               )}
+              <li className="flex gap-x-4">
+                {OTHER_PROFILES.map((p) => (
+                  <a key={p.name} href={p.url} target="_blank" rel="noreferrer" className="hover:text-ink">
+                    {p.name}
+                  </a>
+                ))}
+              </li>
             </ul>
           </div>
           <div>

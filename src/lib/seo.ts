@@ -5,7 +5,7 @@ import { formatMoney } from "./money";
 import type { PublicService } from "./public-catalog";
 import { MIDNIGHT } from "./hours";
 import type { Settings } from "./settings";
-import { NEARBY_TOWNS, PHOTOGRAPHER, STUDIO_ADDRESS } from "./studio";
+import { NEARBY_TOWNS, OTHER_PROFILES, PHOTOGRAPHER, STUDIO_ADDRESS } from "./studio";
 import { siteOrigin } from "./utils";
 
 // Structured data (schema.org JSON-LD) and search texts, built only from what the studio
@@ -75,7 +75,7 @@ export async function businessJsonLd(settings: Settings): Promise<JsonLd> {
           opens: h.startTime,
           closes: h.endTime === MIDNIGHT ? "00:00" : h.endTime,
         })),
-        sameAs: settings.instagram ? [`https://www.instagram.com/${settings.instagram}/`] : undefined,
+        sameAs: [...(settings.instagram ? [`https://www.instagram.com/${settings.instagram}/`] : []), ...OTHER_PROFILES.map((p) => p.url)],
       },
       {
         "@type": "WebSite",
