@@ -5,7 +5,8 @@
 > 搭配 [SEO.md](SEO.md)（整體 SEO 與 GEO 計劃）一起看。
 >
 > **進度（2026-12-20）**：攝影師 Jasmine 已回答基本資料（[STUDIO-FACTS.md](STUDIO-FACTS.md)）。據此完成：關於頁的介紹、9 題常見問題，以及畢業照、家庭照、節慶照三個頁面的第一版。
-> 還缺：Jasmine 的照片與故事、服裝與照片張數、客戶評論。
+> 2026-12-20：About 頁已放上 Jasmine 的照片與自介（取自 PrenotaPro 頁，文字改寫過，避免兩個網站內容重複）。
+> 還缺：Jasmine 怎麼開始攝影的故事、服裝與照片張數、客戶評論。
 > 下面寫的 TCC 就是現在的 TSC（Tallahassee State College）；網站上用 TSC。
 
 ## 怎麼寫比較輕鬆
