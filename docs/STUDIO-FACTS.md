@@ -21,6 +21,7 @@
 | 語言 | 英文 |
 | 電話 / Email | +1 (850) 559-5972 / jcphotovision02@gmail.com |
 | Instagram | @jcphotovision |
+| TikTok / Threads | 都是 @jcphotovision（擁有者 2026-12-20 確認；連結在 `src/lib/studio.ts` 的 `OTHER_PROFILES`） |
 
 ## 待確認
 
@@ -31,4 +32,4 @@
 5. 每個方案大約交幾張修好的照片？
 6. 在 FSU、FAMU 校園和公園拍攝，需不需要先申請許可？
 7. Jasmine 的照片、怎麼開始攝影的故事（About 頁用）。
-8. Booksy 以外的個人檔案連結（Facebook、TikTok、Google 商家檔案等）。
+8. 2026-12-20 在 Google 還找到 Linktree（linktr.ee/jcphotovision）和 PrenotaPro 預約頁（prenotapro.app/prenota/jcphotovision）：還在用嗎？要連到官網還是關閉？有沒有 Facebook 專頁？

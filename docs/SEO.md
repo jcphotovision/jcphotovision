@@ -6,10 +6,14 @@
 > - **GEO**（Generative Engine Optimization）：讓 AI 搜尋在回答時提到、引用這個網站。AI 搜尋讀的是同一批網頁索引，再加上評論與第三方網站，所以 SEO 做好是 GEO 的前提；GEO 多要求「事實寫清楚、到處一致、別人也在講你」。
 >
 > **進度（2026-12-20）**：
-> - 網域已買好並設成正式網址；第 3 節的技術項目已完成（第 8 點的速度與第 9 點的提交 sitemap 除外）。
+> - 網域已買好並設成正式網址；第 3 節的技術項目已完成（第 8 點的速度除外）。
+> - **Google Search Console 已完成（2026-12-20，帳號 jcphotovision02@gmail.com）**：網域已驗證，sitemap 狀態 Success、讀到 24 頁；已對首頁、畢業照、家庭照、節慶照四頁送出「要求建立索引」，當時都還沒被收錄。
+> - **Bing Webmaster Tools 已完成（2026-12-20，同一個 Google 帳號登入）**：從 Search Console 匯入網站；sitemap 沒有跟著匯入，已手動提交（狀態 Processing）；同樣四頁已用 URL Submission 送出。
 > - 關鍵字調查完成，見 [KEYWORDS.md](KEYWORDS.md)。攝影師確認過的事實在 [STUDIO-FACTS.md](STUDIO-FACTS.md)。
 > - 三個主力業務各有一頁：`/tallahassee-graduation-photographer`、`/tallahassee-family-photographer`、`/tallahassee-holiday-photos`（文字在 `src/lib/occasions.ts`）。關於頁、常見問題、聯絡頁也補上了真實資料。
-> - 下一步是 👤 Google 商家檔案、Search Console 和評論，以及 STUDIO-FACTS.md 的待確認事項。
+> - **搜尋店名的現況（2026-12-20）**：Google 會把 `jcphotovision` 自動改成 `photovision`；選擇不改字時，前幾名是 PrenotaPro 預約頁、Instagram、Linktree，還沒有官網。`/about` 已被收錄，首頁還沒（即時測試可收錄）。PrenotaPro 頁寫著沒有可預約的服務，而且它和 Linktree 都沒有連到官網：👤 請 Jasmine 把官網連結放到各個檔案，並決定 PrenotaPro 頁要改連官網還是關閉。
+> - **Yelp 擱置中（2026-12-20）**：用店名搜尋沒有現成頁面，擁有者已開始新增，停在驗證步驟。要等 Jasmine 在線上時用 (850) 559-5972 收驗證碼；`@jcphotovision.com` 還不能收信，不能用 Email 那個選項（除非先設定信件轉寄）。
+> - 下一步是 👤 Yelp、Google 商家檔案和評論，以及 STUDIO-FACTS.md 的待確認事項。
 >
 > 圖示：👤 = 擁有者／攝影師要做或要提供資料；🤖 = agent 改程式。
 
@@ -143,7 +147,7 @@ AI 搜尋回答「Tallahassee 推薦的人像攝影師」時，會綜合：搜�
 |---|---|---|
 | 1 | 👤 | 買網域、建立 Google 商家檔案、決定 AI 爬蟲政策 |
 | 2 | 🤖 | 第 1 階段技術 SEO（可以和 1 同時做） |
-| 3 | 👤 | Search Console、Bing Webmaster Tools 驗證並提交 sitemap |
+| 3 | 👤 | Search Console、Bing Webmaster Tools 驗證並提交 sitemap ✅（2026-12-20） |
 | 4 | 👤→🤖 | 提供攝影師資料、地點、評論 → 擴寫關於頁、服務頁、FAQ |
 | 5 | 🤖 | ✅ 畢業照、家庭照、節慶照頁面第一版（2026-12-20）；已加上 Cascades Park、Tom Brown Park |
 | 6 | 👤 | 持續累積評論、經營商家檔案與 Instagram；每月檢查成效 |
