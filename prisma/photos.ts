@@ -94,6 +94,8 @@ export const photos = {
   locsGrit: { src: "/photos/locs-grit.webp", width: 1011, height: 1800, alt: "Intense portrait of a man with locs" },
   treeLight: { src: "/photos/tree-light.webp", width: 1800, height: 1800, alt: "Portrait beneath a tree in natural light" },
   headshotLocs: { src: "/photos/headshot-locs.webp", width: 1800, height: 1800, alt: "Headshot of a man with locs" },
+  // From Jasmine's PrenotaPro page, where it is captioned as the owner.
+  jasminePortrait: { src: "/photos/jasmine-portrait.webp", width: 1175, height: 1600, alt: "Jasmine, the photographer behind Jcphotovision" },
   studioSpace: { src: "/photos/studio-space.webp", width: 1350, height: 1800, alt: "Inside the studio, with a red backdrop and lights" },
 } satisfies Record<string, Photo>;
 

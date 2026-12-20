@@ -11,9 +11,10 @@
  * Version 4: the studio is in Tallahassee, Florida — Eastern time instead of Los Angeles —
  * and its Instagram handle is @jcphotovision.
  * Version 5: hours and notice confirmed by the photographer (Tue–Sun 8 am to midnight, same-day
- * bookings), and the example "Rush Delivery" add-on is switched off. */
+ * bookings), and the example "Rush Delivery" add-on is switched off.
+ * Version 6: the About page shows Jasmine's portrait and introduction. */
 import { PrismaClient, type Prisma } from "@prisma/client";
-import { CATALOG_VERSION, DEFAULT_QUESTIONNAIRE, DEFAULT_SERVICES, installDefaultCatalog } from "./catalog";
+import { CATALOG_VERSION, DEFAULT_ABOUT_TEXT, DEFAULT_QUESTIONNAIRE, DEFAULT_SERVICES, installDefaultCatalog } from "./catalog";
 import { photos } from "./photos";
 import { installDefaultPortfolio } from "./portfolio";
 import { databaseUrl } from "../src/lib/database-url";
@@ -178,6 +179,16 @@ async function toVersion5(db: Prisma.TransactionClient) {
   );
 }
 
+/** Version 6: Jasmine's portrait and introduction replace the example ones on the About page. */
+async function toVersion6(db: Prisma.TransactionClient) {
+  // Only values still at the old defaults change, so anything edited in the dashboard is kept.
+  const oldText =
+    "I photograph people the way they hope to be seen — honestly, softly, and with intention. Every session begins with a conversation about who you are and how you want to feel, and ends with portraits you'll want to keep for a lifetime.";
+  const image = await db.businessSettings.updateMany({ where: { id: 1, aboutImage: photos.studioSpace.src }, data: { aboutImage: photos.jasminePortrait.src } });
+  const text = await db.businessSettings.updateMany({ where: { id: 1, aboutText: oldText }, data: { aboutText: DEFAULT_ABOUT_TEXT } });
+  console.log(`Catalogue version 6: About photo ${image.count ? "now Jasmine's portrait" : "kept as edited"}, text ${text.count ? "now Jasmine's introduction" : "kept as edited"}.`);
+}
+
 async function run() {
   const settings = await prisma.businessSettings.findUnique({ where: { id: 1 } });
   if (!settings) {
@@ -198,6 +209,7 @@ async function run() {
       if (fresh.catalogVersion < 3) await toVersion3(db);
       if (fresh.catalogVersion < 4) await toVersion4(db);
       if (fresh.catalogVersion < 5) await toVersion5(db);
+      if (fresh.catalogVersion < 6) await toVersion6(db);
       await db.businessSettings.update({ where: { id: 1 }, data: { catalogVersion: CATALOG_VERSION } });
       console.log(`Catalogue upgraded to version ${CATALOG_VERSION}.`);
     },

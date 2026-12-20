@@ -101,6 +101,7 @@ export function photographerJsonLd(settings: Settings): JsonLd {
       "@id": `${absoluteUrl("/about")}#photographer`,
       name: PHOTOGRAPHER,
       jobTitle: "Portrait photographer",
+      image: settings.aboutImage ? absoluteUrl(settings.aboutImage) : undefined,
       worksFor: businessRef(settings),
     },
   };

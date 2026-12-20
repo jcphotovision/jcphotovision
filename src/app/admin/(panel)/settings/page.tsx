@@ -152,7 +152,7 @@ export default async function SettingsPage() {
         <Card title="About page">
           <div className="space-y-5">
             <PhotoField name="aboutImage" label="About page portrait" defaultValue={settings.aboutImage} />
-            <Field label="About text">
+            <Field label="About text" hint="Leave an empty line to start a new paragraph.">
               <textarea name="aboutText" className="field" rows={6} defaultValue={settings.aboutText ?? ""} />
             </Field>
           </div>

@@ -8,7 +8,13 @@ import type { Prisma } from "@prisma/client";
 import { photos, type PhotoKey } from "./photos";
 
 /** Bump when the default catalogue changes in a way existing databases should receive. */
-export const CATALOG_VERSION = 5;
+export const CATALOG_VERSION = 6;
+
+/** The About page's text, adapted from Jasmine's own introduction. A blank line starts a new paragraph. */
+export const DEFAULT_ABOUT_TEXT = [
+  "I'm also a theatre student at Florida State University. The performing arts shape the way I tell a story, and the attention I give to every detail. My portraits pair a modern editorial look with a timeless feel.",
+  "Every session is planned around you, in a comfortable and inclusive space where you can be yourself. I want your photos to show your confidence, your emotion and your individuality, and to turn a meaningful moment into a lasting memory.",
+].join("\n\n");
 
 type Tier = { price: number; minutes: number; label?: string };
 

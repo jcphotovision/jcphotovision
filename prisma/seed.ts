@@ -6,7 +6,7 @@
 import { PrismaClient, type Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { createHash } from "crypto";
-import { CATALOG_VERSION, DEFAULT_QUESTIONNAIRE, installDefaultCatalog, type InstalledPackage } from "./catalog";
+import { CATALOG_VERSION, DEFAULT_ABOUT_TEXT, DEFAULT_QUESTIONNAIRE, installDefaultCatalog, type InstalledPackage } from "./catalog";
 import { photos } from "./photos";
 import { installDefaultPortfolio } from "./portfolio";
 import { renderContract } from "../src/lib/contract";
@@ -50,9 +50,8 @@ async function main(adminEmail: string, passwordHash: string) {
       heroImage: photos.pinkHearts.src,
       heroFocusX: 75,
       heroFocusY: 30,
-      aboutImage: photos.studioSpace.src,
-      aboutText:
-        "I photograph people the way they hope to be seen — honestly, softly, and with intention. Every session begins with a conversation about who you are and how you want to feel, and ends with portraits you'll want to keep for a lifetime.",
+      aboutImage: photos.jasminePortrait.src,
+      aboutText: DEFAULT_ABOUT_TEXT,
     },
   });
 

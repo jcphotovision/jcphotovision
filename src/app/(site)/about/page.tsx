@@ -20,10 +20,14 @@ const PILLARS = [
 ];
 
 export default async function AboutPage() {
-  const [settings, strip] = await Promise.all([
+  const [settings, services, strip] = await Promise.all([
     getSettings(),
+    prisma.serviceCategory.findMany({ where: { status: "PUBLISHED" }, orderBy: { sortOrder: "asc" }, select: { slug: true, name: true, tagline: true } }),
     prisma.portfolioImage.findMany({ where: { collection: { isPublished: true } }, orderBy: { sortOrder: "asc" }, take: 6, distinct: ["collectionId"] }),
   ]);
+
+  // The text comes from the dashboard; an empty line there starts a new paragraph.
+  const story = (settings.aboutText ?? "").split(/\r?\n\s*\r?\n/).map((p) => p.trim()).filter(Boolean);
 
   return (
     <>
@@ -32,7 +36,7 @@ export default async function AboutPage() {
         <div className="grid items-center gap-12 md:grid-cols-2 md:gap-20">
           <Reveal>
             <div className="tile relative aspect-[4/5] bg-mist">
-              {settings.aboutImage && <Image src={settings.aboutImage} alt="Inside the studio" fill priority sizes="(min-width:768px) 50vw, 100vw" className="object-cover" />}
+              {settings.aboutImage && <Image src={settings.aboutImage} alt={`${PHOTOGRAPHER}, the photographer behind ${settings.businessName}`} fill priority sizes="(min-width:768px) 50vw, 100vw" className="object-cover" />}
             </div>
           </Reveal>
           <Reveal delay={150}>
@@ -44,7 +48,9 @@ export default async function AboutPage() {
               I&apos;m {PHOTOGRAPHER}, the photographer behind {settings.businessName}. I&apos;ve photographed people professionally since {SINCE_YEAR}:
               graduates, families, holidays, birthdays and everything in between.
             </p>
-            {settings.aboutText && <p className="mt-6 leading-relaxed text-muted">{settings.aboutText}</p>}
+            {story.map((p) => (
+              <p key={p} className="mt-6 leading-relaxed text-muted">{p}</p>
+            ))}
             <p className="mt-6 leading-relaxed text-muted">
               Based in {settings.location ?? "the city"}, I photograph in the studio and on location around town, and in {NEARBY_TOWNS.join(", ")}{" "}
               and other towns nearby. You can often book for the same day, and your edited photos are usually ready within {DELIVERY_HOURS} hours.
@@ -73,6 +79,32 @@ export default async function AboutPage() {
               </Reveal>
             ))}
           </div>
+        </div>
+      </section>
+
+      <section className="container-x pt-24 md:pt-32">
+        <div className="grid items-center gap-12 md:grid-cols-2 md:gap-20">
+          <Reveal>
+            <p className="eyebrow">What I photograph</p>
+            <h2 className="display mt-3 text-5xl md:text-6xl">
+              Your vision. Your story. <em>Your moment.</em>
+            </h2>
+            <ul className="mt-10 border-t border-line">
+              {services.map((s) => (
+                <li key={s.slug} className="border-b border-line">
+                  <Link href={`/services/${s.slug}`} className="group block py-4">
+                    <span className="block group-hover:underline">{s.name}</span>
+                    {s.tagline && <span className="mt-0.5 block text-[15px] text-muted">{s.tagline}</span>}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Reveal>
+          <Reveal delay={150}>
+            <div className="tile relative aspect-[3/4] bg-mist">
+              <Image src="/photos/studio-space.webp" alt="Inside the studio, with a red backdrop and lights" fill sizes="(min-width:768px) 50vw, 100vw" className="object-cover" />
+            </div>
+          </Reveal>
         </div>
       </section>
 
