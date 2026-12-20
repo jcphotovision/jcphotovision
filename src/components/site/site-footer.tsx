@@ -1,15 +1,16 @@
 import Link from "next/link";
+import { STUDIO_ADDRESS, STUDIO_CITY_LINE, STUDIO_MAP_URL } from "@/lib/studio";
 
 type Props = {
   businessName: string;
   email: string;
   phone: string | null;
-  location: string | null;
   instagram: string | null;
   categories: { slug: string; name: string }[];
+  occasions: { path: string; label: string }[];
 };
 
-export function SiteFooter({ businessName, email, phone, location, instagram, categories }: Props) {
+export function SiteFooter({ businessName, email, phone, instagram, categories, occasions }: Props) {
   return (
     <footer className="bg-mist text-ink">
       <div className="container-x py-20 md:py-28">
@@ -22,7 +23,7 @@ export function SiteFooter({ businessName, email, phone, location, instagram, ca
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 gap-10 pt-14 text-[14px] md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-10 pt-14 text-[14px] md:grid-cols-5">
           <div>
             <p className="eyebrow mb-4">Explore</p>
             <ul className="space-y-2.5 text-ink-2">
@@ -30,6 +31,16 @@ export function SiteFooter({ businessName, email, phone, location, instagram, ca
               <li><Link href="/services" className="hover:text-ink">Sessions & pricing</Link></li>
               <li><Link href="/about" className="hover:text-ink">About</Link></li>
               <li><Link href="/contact" className="hover:text-ink">Contact</Link></li>
+            </ul>
+          </div>
+          <div>
+            <p className="eyebrow mb-4">Occasions</p>
+            <ul className="space-y-2.5 text-ink-2">
+              {occasions.map((o) => (
+                <li key={o.path}>
+                  <Link href={o.path} className="hover:text-ink">{o.label}</Link>
+                </li>
+              ))}
             </ul>
           </div>
           <div>
@@ -45,8 +56,21 @@ export function SiteFooter({ businessName, email, phone, location, instagram, ca
           <div>
             <p className="eyebrow mb-4">Studio</p>
             <ul className="space-y-2.5 text-ink-2">
-              {location && <li>{location}</li>}
-              <li><a href={`mailto:${email}`} className="hover:text-ink">{email}</a></li>
+              <li>
+                <a href={STUDIO_MAP_URL} target="_blank" rel="noreferrer" className="hover:text-ink">
+                  {STUDIO_ADDRESS.street}
+                  <br />
+                  {STUDIO_CITY_LINE}
+                </a>
+                <span className="mt-0.5 block text-muted">By appointment</span>
+              </li>
+              <li>
+                {/* May break before the @ on narrow phones instead of running off the screen. */}
+                <a href={`mailto:${email}`} className="hover:text-ink">
+                  {email.split("@")[0]}
+                  <wbr />@{email.split("@")[1]}
+                </a>
+              </li>
               {phone && <li><a href={`tel:${phone.replace(/[^+\d]/g, "")}`} className="hover:text-ink">{phone}</a></li>}
               {instagram && (
                 <li>

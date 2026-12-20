@@ -3,11 +3,13 @@ import { effectivePrice } from "./catalog";
 import { prisma } from "./db";
 import { formatMoney } from "./money";
 import type { PublicService } from "./public-catalog";
+import { MIDNIGHT } from "./hours";
 import type { Settings } from "./settings";
+import { NEARBY_TOWNS, PHOTOGRAPHER, STUDIO_ADDRESS } from "./studio";
 import { siteOrigin } from "./utils";
 
 // Structured data (schema.org JSON-LD) and search texts, built only from what the studio
-// entered in the dashboard. Nothing here may state a fact the pages themselves don't show.
+// entered in the dashboard and the facts it confirmed (studio.ts). Nothing here may state a fact the pages themselves don't show.
 
 type JsonLd = Record<string, unknown>;
 
@@ -20,6 +22,13 @@ export function absoluteUrl(pathOrUrl: string): string {
 function place(settings: Settings) {
   const [city, region] = (settings.location ?? "").split(",").map((s) => s.trim());
   return { city: city || null, region: region || null };
+}
+
+/** The studio's city and the towns around it. */
+function areaServed(settings: Settings) {
+  const { city, region } = place(settings);
+  if (!city) return undefined;
+  return [city, ...NEARBY_TOWNS].map((name) => ({ "@type": "City", name: region ? `${name}, ${region}` : name }));
 }
 
 const businessId = () => `${siteOrigin()}/#business`;
@@ -37,7 +46,6 @@ export async function businessJsonLd(settings: Settings): Promise<JsonLd> {
     prisma.availabilityRule.findMany({ where: { serviceId: null, isActive: true }, orderBy: [{ weekday: "asc" }, { startTime: "asc" }] }),
     prisma.package.findMany({ where: { isActive: true, category: { status: "PUBLISHED", mode: "BOOKABLE" } } }),
   ]);
-  const { city, region } = place(settings);
   const prices = packages.map((p) => effectivePrice(p));
   const fmt = (c: number) => formatMoney(c, settings.currency);
 
@@ -51,14 +59,21 @@ export async function businessJsonLd(settings: Settings): Promise<JsonLd> {
         logo: absoluteUrl("/apple-icon.png"),
         email: settings.email,
         telephone: settings.phone?.replace(/[^+\d]/g, "") || undefined,
-        address: city ? { "@type": "PostalAddress", addressLocality: city, addressRegion: region ?? undefined, addressCountry: "US" } : undefined,
-        areaServed: settings.location ? { "@type": "City", name: settings.location } : undefined,
+        address: {
+          "@type": "PostalAddress",
+          streetAddress: STUDIO_ADDRESS.street,
+          addressLocality: STUDIO_ADDRESS.city,
+          addressRegion: STUDIO_ADDRESS.region,
+          postalCode: STUDIO_ADDRESS.postalCode,
+          addressCountry: "US",
+        },
+        areaServed: areaServed(settings),
         priceRange: prices.length ? `${fmt(Math.min(...prices))}–${fmt(Math.max(...prices))}` : undefined,
         openingHoursSpecification: hours.map((h) => ({
           "@type": "OpeningHoursSpecification",
           dayOfWeek: `https://schema.org/${DAYS[h.weekday]}`,
           opens: h.startTime,
-          closes: h.endTime,
+          closes: h.endTime === MIDNIGHT ? "00:00" : h.endTime,
         })),
         sameAs: settings.instagram ? [`https://www.instagram.com/${settings.instagram}/`] : undefined,
       },
@@ -71,6 +86,23 @@ export async function businessJsonLd(settings: Settings): Promise<JsonLd> {
         publisher: { "@id": businessId() },
       },
     ],
+  };
+}
+
+/** The About page: who the photographer is and which studio they work for. */
+export function photographerJsonLd(settings: Settings): JsonLd {
+  return {
+    "@context": "https://schema.org",
+    "@type": "AboutPage",
+    "@id": `${absoluteUrl("/about")}#page`,
+    url: absoluteUrl("/about"),
+    mainEntity: {
+      "@type": "Person",
+      "@id": `${absoluteUrl("/about")}#photographer`,
+      name: PHOTOGRAPHER,
+      jobTitle: "Portrait photographer",
+      worksFor: businessRef(settings),
+    },
   };
 }
 
@@ -87,7 +119,7 @@ export function serviceJsonLd(service: PublicService, settings: Settings): JsonL
     url,
     image: service.coverImage ? absoluteUrl(service.coverImage) : undefined,
     provider: businessRef(settings),
-    areaServed: settings.location ? { "@type": "City", name: settings.location } : undefined,
+    areaServed: areaServed(settings),
     offers: service.packages.map((p) => ({
       "@type": "Offer",
       name: p.name,

@@ -7,15 +7,17 @@ import { prisma } from "@/lib/db";
 import { formatMoney } from "@/lib/money";
 import { getSettings } from "@/lib/settings";
 import { allowanceLines, durationText, effectivePrice } from "@/lib/catalog";
+import { OCCASIONS, occasionPhotos } from "@/lib/occasions";
 import { loadServices } from "@/lib/public-catalog";
 import { businessJsonLd } from "@/lib/seo";
+import { DELIVERY_HOURS } from "@/lib/studio";
 import { splitLines } from "@/lib/utils";
 
 const STEPS = [
   { n: "01", title: "Book online", body: "Choose your session, pick a date that suits you and reserve it with a deposit — all in a few minutes." },
   { n: "02", title: "Plan together", body: "A personal consultation on wardrobe, location and mood so you arrive feeling prepared and confident." },
   { n: "03", title: "The session", body: "Relaxed, gently guided and never stiff. Most clients tell us it felt more like an afternoon with a friend." },
-  { n: "04", title: "Your gallery", body: "Retouched portraits delivered to a private online gallery — favourite, download and share in full resolution." },
+  { n: "04", title: "Your gallery", body: `Retouched portraits in a private online gallery, usually within ${DELIVERY_HOURS} hours — favourite, download and share in full resolution.` },
 ];
 
 // Real clients' own words only, used with their permission. The section stays hidden while this is empty.
@@ -38,8 +40,9 @@ export default async function HomePage() {
   ]);
 
   const currency = settings.currency;
-  const [business, heroPhoto] = await Promise.all([
+  const [business, occasionCovers, heroPhoto] = await Promise.all([
     businessJsonLd(settings),
+    Promise.all(OCCASIONS.map(async (o) => (await occasionPhotos(o.photos)).at(0))),
     settings.heroImage ? prisma.portfolioImage.findFirst({ where: { url: settings.heroImage }, select: { alt: true } }) : null,
   ]);
 
@@ -95,6 +98,31 @@ export default async function HomePage() {
         </Reveal>
       </section>
 
+      {/* ─── Occasions: the studio's main lines of work ──────── */}
+      <section className="container-x pb-28 md:pb-40">
+        <Reveal className="mb-10">
+          <p className="eyebrow">Photography in Tallahassee</p>
+          <h2 className="display mt-3 text-5xl md:text-6xl">What are you celebrating?</h2>
+        </Reveal>
+        <div className="grid gap-x-5 gap-y-10 md:grid-cols-3">
+          {OCCASIONS.map((o, i) => {
+            const cover = occasionCovers[i];
+            return (
+              <Reveal key={o.id} delay={i * 100}>
+                <Link href={o.path} className="group block">
+                  <div className="img-zoom tile relative aspect-[4/5] bg-mist">
+                    {cover && <Image src={cover.url} alt={cover.alt ?? o.label} fill sizes="(min-width:768px) 33vw, 100vw" className="object-cover object-[50%_25%]" />}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+                    <h3 className="display absolute inset-x-0 bottom-0 p-7 text-4xl text-white">{o.label}</h3>
+                  </div>
+                  <p className="mt-4 text-[15px] leading-relaxed text-muted">{o.lead}</p>
+                </Link>
+              </Reveal>
+            );
+          })}
+        </div>
+      </section>
+
       {/* ─── Selected work rail ───────────────────────────────── */}
       <section className="pb-28 md:pb-40">
         <div className="container-x mb-10 flex items-end justify-between gap-6">
@@ -134,7 +162,7 @@ export default async function HomePage() {
             <p className="eyebrow">Sessions</p>
             <h2 className="display mt-3 text-5xl md:text-7xl">Made for every chapter.</h2>
             <p className="mt-5 text-lg text-muted">
-              From studio portraits and graduations to events, proposals and creative shoots — find the session that fits your story.
+              From graduations, families and holidays to events, proposals and creative shoots — find the session that fits your story.
             </p>
           </Reveal>
           <div className="grid gap-5 md:grid-cols-2">

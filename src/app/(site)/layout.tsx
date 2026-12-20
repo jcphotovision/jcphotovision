@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
 import { prisma } from "@/lib/db";
+import { OCCASIONS } from "@/lib/occasions";
 import { getSettings } from "@/lib/settings";
 
 // Content is edited from the dashboard, so always render fresh.
@@ -25,9 +26,9 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         businessName={settings.businessName}
         email={settings.email}
         phone={settings.phone}
-        location={settings.location}
         instagram={settings.instagram}
         categories={categories}
+        occasions={OCCASIONS.map((o) => ({ path: o.path, label: o.label }))}
       />
     </>
   );

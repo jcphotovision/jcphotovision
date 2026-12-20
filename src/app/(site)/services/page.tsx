@@ -9,6 +9,7 @@ import { formatMoney } from "@/lib/money";
 import { loadServices } from "@/lib/public-catalog";
 import { faqJsonLd } from "@/lib/seo";
 import { getSettings } from "@/lib/settings";
+import { DELIVERY_HOURS, NEARBY_TOWNS, PARKS, STUDIO_ADDRESS_LINE } from "@/lib/studio";
 
 export const metadata: Metadata = {
   title: "Photography Sessions & Prices in Tallahassee",
@@ -16,10 +17,27 @@ export const metadata: Metadata = {
     "Compare packages and prices for studio, outdoor, graduation, headshot, event and proposal photography in Tallahassee, Florida. Pick a date and book online.",
 };
 
+// Answers confirmed by the photographer (docs/STUDIO-FACTS.md).
 const FAQ = [
   {
     q: "How does booking work?",
     a: "Choose a session and package, add any extras, pick an available date and time, sign the session agreement online and pay a deposit to secure your spot. Some sessions are confirmed personally — for those you send a request first and pay the deposit once it's approved.",
+  },
+  {
+    q: "How soon can I book?",
+    a: "Often for the same day. The booking calendar shows every time that's still open, so you can pick one and reserve it right away.",
+  },
+  {
+    q: "When will I get my photos, and how?",
+    a: `Edited photos are usually ready within ${DELIVERY_HOURS} hours. You can view and download them in an online gallery or receive them by email, and prints are available too.`,
+  },
+  {
+    q: "Where do sessions take place?",
+    a: `In the studio at ${STUDIO_ADDRESS_LINE}, or outdoors at a spot you choose, such as the FSU campus, ${PARKS.join(" or ")}.`,
+  },
+  {
+    q: "Do you travel outside Tallahassee, and is there a travel fee?",
+    a: `Yes, sessions also take place in ${NEARBY_TOWNS.join(", ")} and other towns nearby. There's no travel fee for those three towns.`,
   },
   {
     q: "When is the remaining balance due?",
@@ -28,6 +46,10 @@ const FAQ = [
   {
     q: "Can I reschedule?",
     a: "Yes — you can reschedule once at no cost with at least 72 hours' notice, subject to availability. Outdoor sessions are rescheduled free of charge in case of bad weather.",
+  },
+  {
+    q: "What happens if I cancel?",
+    a: "The deposit isn't refunded if you cancel. If your plans change, you can move the session instead: once at no cost with at least 72 hours' notice, subject to availability.",
   },
   {
     q: "Don't see exactly what you need?",

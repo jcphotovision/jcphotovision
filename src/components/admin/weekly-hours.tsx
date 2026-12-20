@@ -1,4 +1,4 @@
-import { WEEKDAYS } from "@/lib/hours";
+import { MIDNIGHT, WEEKDAYS } from "@/lib/hours";
 
 const ORDER = [1, 2, 3, 4, 5, 6, 0];
 
@@ -18,11 +18,12 @@ export function WeeklyHoursFields({ rules }: { rules: { weekday: number; startTi
             <div className="flex items-center gap-2 text-[14px] text-muted">
               <input type="time" name={`start-${d}`} defaultValue={r?.startTime ?? "10:00"} className="field w-32 py-2 text-[14px]" step={900} aria-label={`${WEEKDAYS[d]} from`} />
               <span>to</span>
-              <input type="time" name={`end-${d}`} defaultValue={r?.endTime ?? "18:00"} className="field w-32 py-2 text-[14px]" step={900} aria-label={`${WEEKDAYS[d]} to`} />
+              <input type="time" name={`end-${d}`} defaultValue={r?.endTime === MIDNIGHT ? "00:00" : (r?.endTime ?? "18:00")} className="field w-32 py-2 text-[14px]" step={900} aria-label={`${WEEKDAYS[d]} to`} />
             </div>
           </div>
         );
       })}
+      <p className="pt-3 text-[13px] text-muted">To stay open until midnight, set the end to 12:00 AM.</p>
     </div>
   );
 }

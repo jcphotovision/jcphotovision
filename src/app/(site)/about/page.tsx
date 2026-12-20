@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { JsonLd } from "@/components/json-ld";
 import { Reveal } from "@/components/reveal";
 import { prisma } from "@/lib/db";
+import { photographerJsonLd } from "@/lib/seo";
 import { getSettings } from "@/lib/settings";
+import { DELIVERY_HOURS, NEARBY_TOWNS, PHOTOGRAPHER, SINCE_YEAR } from "@/lib/studio";
 
 export const metadata: Metadata = {
-  title: "About — Portrait Photographer in Tallahassee",
-  description: "About Jcphotovision, a portrait photographer based in Tallahassee, Florida, working in the studio and on location: the approach, and what a session is like.",
+  title: `Meet ${PHOTOGRAPHER}, Tallahassee Photographer`,
+  description: `${PHOTOGRAPHER} is the photographer behind Jcphotovision in Tallahassee, Florida: graduation, family and holiday portraits in the studio and on location since ${SINCE_YEAR}.`,
 };
 
 const PILLARS = [
@@ -24,6 +27,7 @@ export default async function AboutPage() {
 
   return (
     <>
+      <JsonLd data={photographerJsonLd(settings)} />
       <section className="container-x pt-28 pb-24 md:pt-40 md:pb-32">
         <div className="grid items-center gap-12 md:grid-cols-2 md:gap-20">
           <Reveal>
@@ -32,14 +36,18 @@ export default async function AboutPage() {
             </div>
           </Reveal>
           <Reveal delay={150}>
-            <p className="eyebrow">About</p>
+            <p className="eyebrow">About {PHOTOGRAPHER}</p>
             <h1 className="display mt-4 text-[clamp(3rem,7vw,6rem)]">
               Behind the <em>lens</em>.
             </h1>
-            <p className="mt-8 text-xl leading-relaxed text-ink-2">{settings.aboutText}</p>
+            <p className="mt-8 text-xl leading-relaxed text-ink-2">
+              I&apos;m {PHOTOGRAPHER}, the photographer behind {settings.businessName}. I&apos;ve photographed people professionally since {SINCE_YEAR}:
+              graduates, families, holidays, birthdays and everything in between.
+            </p>
+            {settings.aboutText && <p className="mt-6 leading-relaxed text-muted">{settings.aboutText}</p>}
             <p className="mt-6 leading-relaxed text-muted">
-              Based in {settings.location ?? "the city"}, I work from my own studio and on location around town. My approach is
-              simple: slow down, listen well and make portraits with feeling.
+              Based in {settings.location ?? "the city"}, I photograph in the studio and on location around town, and in {NEARBY_TOWNS.join(", ")}{" "}
+              and other towns nearby. You can often book for the same day, and your edited photos are usually ready within {DELIVERY_HOURS} hours.
             </p>
             <div className="mt-10 flex flex-wrap items-center gap-5">
               <Link href="/book" className="btn btn-primary btn-lg">Book a session</Link>

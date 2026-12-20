@@ -110,7 +110,7 @@ export function formatHhmm(t: string) {
   const mins = hhmmToMinutes(t);
   const h = Math.floor(mins / 60);
   const m = mins % 60;
-  const suffix = h >= 12 ? "PM" : "AM";
+  const suffix = h % 24 >= 12 ? "PM" : "AM"; // "24:00" is midnight
   const h12 = h % 12 === 0 ? 12 : h % 12;
   return `${h12}:${pad(m)} ${suffix}`;
 }

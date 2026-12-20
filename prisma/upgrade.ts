@@ -9,7 +9,9 @@
  * Version 3: the studio's own photography replaces the stock demo images — hero, About
  * image, service covers and the portfolio collections.
  * Version 4: the studio is in Tallahassee, Florida — Eastern time instead of Los Angeles —
- * and its Instagram handle is @jcphotovision. */
+ * and its Instagram handle is @jcphotovision.
+ * Version 5: hours and notice confirmed by the photographer (Tue–Sun 8 am to midnight, same-day
+ * bookings), and the example "Rush Delivery" add-on is switched off. */
 import { PrismaClient, type Prisma } from "@prisma/client";
 import { CATALOG_VERSION, DEFAULT_QUESTIONNAIRE, DEFAULT_SERVICES, installDefaultCatalog } from "./catalog";
 import { photos } from "./photos";
@@ -147,6 +149,35 @@ async function toVersion4(db: Prisma.TransactionClient) {
   console.log(`Catalogue version 4: studio settings moved to Tallahassee (time zone ${settings.timezone === "America/Los_Angeles" ? "now America/New_York" : "kept " + settings.timezone}).`);
 }
 
+/** Version 5: opening hours and booking notice as the photographer confirmed them (docs/STUDIO-FACTS.md). */
+async function toVersion5(db: Prisma.TransactionClient) {
+  // Only values still at the old defaults change, so anything edited in the dashboard is kept.
+  const oldHours = ["0 08:00-18:00", "2 10:00-19:00", "3 10:00-19:00", "4 10:00-19:00", "5 10:00-19:00", "6 08:00-18:00"];
+  const rules = await db.availabilityRule.findMany({ where: { serviceId: null } });
+  const isOld = rules.every((r) => r.isActive) && rules.map((r) => `${r.weekday} ${r.startTime}-${r.endTime}`).sort().join() === oldHours.join();
+  if (isOld) await db.availabilityRule.updateMany({ where: { serviceId: null }, data: { startTime: "08:00", endTime: "24:00" } });
+
+  // Same-day bookings, with two hours to get ready.
+  const notice = await db.businessSettings.updateMany({ where: { id: 1, minNoticeHours: 48 }, data: { minNoticeHours: 2 } });
+
+  // Photos are normally ready within 48 hours, so paying extra for 72 hours makes no sense.
+  const rush = await db.addOn.updateMany({
+    where: { name: "Rush Delivery", description: "Your gallery in 72 hours.", isActive: true },
+    data: { isActive: false },
+  });
+  // Photo descriptions that name the school and place, for image search and screen readers.
+  const alts: [src: string, before: string, after: string][] = [
+    [photos.gradCampus.src, "Graduate in front of a campus fountain and towers", photos.gradCampus.alt],
+    [photos.gradFountain.src, "Graduate with a sash seated by a campus fountain", photos.gradFountain.alt],
+    [photos.gradClassOf.src, "Graduate beside a class-of sign", photos.gradClassOf.alt],
+  ];
+  for (const [url, before, after] of alts) await db.portfolioImage.updateMany({ where: { url, alt: before }, data: { alt: after } });
+
+  console.log(
+    `Catalogue version 5: hours ${isOld ? "now Tue–Sun 08:00–24:00" : "kept as edited"}, notice ${notice.count ? "now 2 hours" : "kept as edited"}, ${rush.count} rush add-on switched off.`,
+  );
+}
+
 async function run() {
   const settings = await prisma.businessSettings.findUnique({ where: { id: 1 } });
   if (!settings) {
@@ -166,6 +197,7 @@ async function run() {
       if (fresh.catalogVersion < 2) await toVersion2(db);
       if (fresh.catalogVersion < 3) await toVersion3(db);
       if (fresh.catalogVersion < 4) await toVersion4(db);
+      if (fresh.catalogVersion < 5) await toVersion5(db);
       await db.businessSettings.update({ where: { id: 1 }, data: { catalogVersion: CATALOG_VERSION } });
       console.log(`Catalogue upgraded to version ${CATALOG_VERSION}.`);
     },

@@ -3,8 +3,10 @@ import Link from "next/link";
 import { JsonLd } from "@/components/json-ld";
 import { Reveal } from "@/components/reveal";
 import { prisma } from "@/lib/db";
+import { describeHours } from "@/lib/hours";
 import { businessJsonLd } from "@/lib/seo";
 import { getSettings } from "@/lib/settings";
+import { NEARBY_TOWNS, STUDIO_ADDRESS, STUDIO_CITY_LINE, STUDIO_MAP_URL } from "@/lib/studio";
 import { ContactForm } from "./contact-form";
 
 export const metadata: Metadata = {
@@ -13,9 +15,10 @@ export const metadata: Metadata = {
 };
 
 export default async function ContactPage() {
-  const [settings, categories] = await Promise.all([
+  const [settings, categories, rules] = await Promise.all([
     getSettings(),
     prisma.serviceCategory.findMany({ where: { status: "PUBLISHED" }, orderBy: { sortOrder: "asc" }, select: { name: true } }),
+    prisma.availabilityRule.findMany({ where: { serviceId: null, isActive: true } }),
   ]);
 
   return (
@@ -42,10 +45,23 @@ export default async function ContactPage() {
                 <dd>{settings.phone}</dd>
               </div>
             )}
-            {settings.location && (
+            <div>
+              <dt className="eyebrow mb-1.5">Studio</dt>
+              <dd>
+                <a href={STUDIO_MAP_URL} target="_blank" rel="noreferrer" className="hover:underline">
+                  {STUDIO_ADDRESS.street}, {STUDIO_CITY_LINE}
+                </a>
+              </dd>
+              <dd className="mt-1 text-muted">By appointment. Also serving {NEARBY_TOWNS.join(", ")} and nearby towns</dd>
+            </div>
+            {rules.length > 0 && (
               <div>
-                <dt className="eyebrow mb-1.5">Studio</dt>
-                <dd>{settings.location} · by appointment</dd>
+                <dt className="eyebrow mb-1.5">Hours</dt>
+                {describeHours(rules).map((h) => (
+                  <dd key={h.days}>
+                    {h.days} · {h.hours}
+                  </dd>
+                ))}
               </div>
             )}
             {settings.instagram && (

@@ -41,7 +41,7 @@ async function main(adminEmail: string, passwordHash: string) {
       timezone: TZ,
       slotIntervalMinutes: 30,
       bufferMinutes: 30,
-      minNoticeHours: 48,
+      minNoticeHours: 2,
       maxAdvanceDays: 270,
       holdMinutes: 30,
       defaultDepositType: "FIXED",
@@ -61,17 +61,10 @@ async function main(adminEmail: string, passwordHash: string) {
   });
 
   // ─── Availability ────────────────────────────────────────────────────
-  // Mon closed · Tue–Fri 10:00–19:00 · Sat–Sun 08:00–18:00
-  const hours: [number, string, string][] = [
-    [2, "10:00", "19:00"],
-    [3, "10:00", "19:00"],
-    [4, "10:00", "19:00"],
-    [5, "10:00", "19:00"],
-    [6, "08:00", "18:00"],
-    [0, "08:00", "18:00"],
-  ];
+  // Mon closed · Tue–Sun 08:00–midnight ("24:00" = the end of that day)
+  const openDays = [2, 3, 4, 5, 6, 0];
   await db.availabilityRule.createMany({
-    data: hours.map(([weekday, startTime, endTime]) => ({ weekday, startTime, endTime })),
+    data: openDays.map((weekday) => ({ weekday, startTime: "08:00", endTime: "24:00" })),
   });
   await db.blockedDate.createMany({
     data: [
@@ -89,7 +82,6 @@ async function main(adminEmail: string, passwordHash: string) {
     { name: "Extra Hour", description: "More time, more looks, more locations.", price: usd(250), unitLabel: "per hour", allowQuantity: true, maxQuantity: 3, sortOrder: 2 },
     { name: "Additional Look", description: "An extra outfit and setup change.", price: usd(80), unitLabel: "per look", allowQuantity: true, maxQuantity: 4, sortOrder: 3 },
     { name: "Extra Retouched Images", description: "Add images to your final selection.", price: usd(25), unitLabel: "per image", allowQuantity: true, maxQuantity: 30, sortOrder: 4 },
-    { name: "Rush Delivery", description: "Your gallery in 72 hours.", price: usd(200), sortOrder: 5 },
     { name: "Fine Art Print Set", description: "Five 8×10 archival prints on cotton rag paper, boxed.", price: usd(220), sortOrder: 6 },
   ];
   const addOnIds: string[] = [];

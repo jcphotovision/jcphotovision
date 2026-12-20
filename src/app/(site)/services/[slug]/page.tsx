@@ -10,6 +10,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { SERVICE_STATUS } from "@/lib/catalog";
 import { prisma } from "@/lib/db";
 import { formatMoney } from "@/lib/money";
+import { OCCASIONS } from "@/lib/occasions";
 import { computeDeposit, depositLabel } from "@/lib/pricing";
 import { loadServices } from "@/lib/public-catalog";
 import { breadcrumbJsonLd, serviceDescription, serviceJsonLd, withCity } from "@/lib/seo";
@@ -51,6 +52,7 @@ export default async function ServicePage({ params, searchParams }: Props) {
   const addOns = addOnIds.length ? await prisma.addOn.findMany({ where: { id: { in: addOnIds }, isActive: true }, orderBy: { sortOrder: "asc" } }) : [];
   const isPreview = service.status !== "PUBLISHED";
   const bookable = service.mode === "BOOKABLE" && service.packages.length > 0 && (service.status === "PUBLISHED" || service.status === "HIDDEN");
+  const occasions = OCCASIONS.filter((o) => o.services.includes(service.slug));
   const needsApproval = service.packages.some((p) => p.bookingMode === "APPROVAL");
 
   const onlyCollab = service.requests.length === 1 && service.requests[0].type === "collaboration";
@@ -93,6 +95,13 @@ export default async function ServicePage({ params, searchParams }: Props) {
               <p className="mt-6 text-[15px]">
                 Packages from <span className="font-semibold">{fmt(service.fromPrice)}</span>
               </p>
+            )}
+            {occasions.length > 0 && (
+              <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-[15px]">
+                {occasions.map((o) => (
+                  <Link key={o.id} href={o.path} className="link-arrow">{o.label} in Tallahassee</Link>
+                ))}
+              </div>
             )}
           </Reveal>
           <div className="tile relative aspect-[4/3] bg-mist md:aspect-[5/4]">

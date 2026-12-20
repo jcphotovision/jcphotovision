@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/db";
+import { OCCASIONS } from "@/lib/occasions";
 import { absoluteUrl } from "@/lib/seo";
 
 // Built on request, so services and collections published in the dashboard appear by themselves.
@@ -23,6 +24,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     ...PAGES.map((path) => ({ url: absoluteUrl(path) })),
+    ...OCCASIONS.map((o) => ({ url: absoluteUrl(o.path) })),
     ...services.map((s) => ({
       url: absoluteUrl(`/services/${s.slug}`),
       // A price change counts as a change to the service's page.
