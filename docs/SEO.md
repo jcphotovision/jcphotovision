@@ -11,9 +11,11 @@
 > - **Bing Webmaster Tools 已完成（2026-12-20，同一個 Google 帳號登入）**：從 Search Console 匯入網站；sitemap 沒有跟著匯入，已手動提交（狀態 Processing）；同樣四頁已用 URL Submission 送出。
 > - 關鍵字調查完成，見 [KEYWORDS.md](KEYWORDS.md)。攝影師確認過的事實在 [STUDIO-FACTS.md](STUDIO-FACTS.md)。
 > - 三個主力業務各有一頁：`/tallahassee-graduation-photographer`、`/tallahassee-family-photographer`、`/tallahassee-holiday-photos`（文字在 `src/lib/occasions.ts`）。關於頁、常見問題、聯絡頁也補上了真實資料。
-> - **搜尋店名的現況（2026-12-20）**：Google 會把 `jcphotovision` 自動改成 `photovision`；選擇不改字時，前幾名是 PrenotaPro 預約頁、Instagram、Linktree，還沒有官網。`/about` 已被收錄，首頁還沒（即時測試可收錄）。PrenotaPro 頁寫著沒有可預約的服務，而且它和 Linktree 都沒有連到官網：👤 請 Jasmine 把官網連結放到各個檔案，並決定 PrenotaPro 頁要改連官網還是關閉。
+> - **搜尋店名的現況（2026-12-20）**：Google 會把 `jcphotovision` 自動改成 `photovision`；選擇不改字時，前幾名是 PrenotaPro 預約頁、Instagram、Linktree，還沒有官網。首頁和 `/about` 都已被收錄（`/about` 換上照片與自介後，2026-12-20 已再次送出要求）。PrenotaPro 頁寫著沒有可預約的服務，而且它和 Linktree 都沒有連到官網：👤 請 Jasmine 把官網連結放到各個檔案，並決定 PrenotaPro 頁要改連官網還是關閉。
 > - **Yelp 擱置中（2026-12-20）**：用店名搜尋沒有現成頁面，擁有者已開始新增，停在驗證步驟。要等 Jasmine 在線上時用 (850) 559-5972 收驗證碼；`@jcphotovision.com` 還不能收信，不能用 Email 那個選項（除非先設定信件轉寄）。
-> - 下一步是 👤 Yelp、Google 商家檔案和評論，以及 STUDIO-FACTS.md 的待確認事項。
+> - **擁有者的重點是「讓 AI 查得到我們」（2026-12-20）**：實測結果和要做的事見第 5 節。讓 AI 代客預約的 MCP 排在後面（agent 建議等 Stripe 完成再談，擁有者還沒決定）。
+> - **ChatGPT Business Hub 停在電話驗證（2026-12-20）**：店名、舊名、地址、網址都搜尋不到現成檔案，所以用「建立」新增，目前是**草稿**，還沒送審。要等 Jasmine 在線上時用 (850) 559-5972 收驗證碼，細節見第 5 節。可以和 Yelp 的驗證一起做。
+> - 下一步是 👤 ChatGPT Business Hub 和 Yelp 的電話驗證、Google 商家檔案和評論，以及 STUDIO-FACTS.md 的待確認事項。
 >
 > 圖示：👤 = 擁有者／攝影師要做或要提供資料；🤖 = agent 改程式。
 
@@ -83,7 +85,12 @@
    - 服務頁的常見問題：`FAQPage`（Google 現在幾乎不顯示 FAQ 的搜尋特效，但 AI 會讀這些問答）。
    - 照片：作者、版權資訊（Google 圖片搜尋會顯示「授權」資訊）。
 7. 首頁大圖補上描述性的 alt 文字；首頁 H1 帶入「Tallahassee portrait photographer」（設計不變，可以讓上方的小字成為 H1 的一部分）。
-8. 速度：用 PageSpeed Insights 量一次；如果冷啟動拖慢分數，把公開頁面改成快取（後台修改時自動更新），避免每次都查資料庫。
+8. 速度（2026-12-20 用 PageSpeed Insights 量正式站，手機版效能分數）：首頁 100、節慶照 98、家庭照 97、作品集 96、畢業照 88；量過的電腦版（首頁、畢業照、家庭照）都是 100。
+   - 畢業照頁的主圖要 4.0 秒才出現，因為標題和主圖包在 `Reveal` 裡，要等 JavaScript 載入才淡入。已改 `src/components/site/occasion-page.tsx`（三個主力頁共用）：主圖直接顯示並用 `preload` 加 `fetchPriority="high"`，標題改用純 CSS 淡入。本機 Lighthouse 手機版：畢業照 81–84 → 92–98 分，最大內容 4.6–5.1 → 2.3–2.9 秒。**部署後要再量一次正式站。**
+   - 同樣的問題也在關於頁、服務頁、服務列表和作品集修好了。本機 Lighthouse 手機版：關於 98 → 99、服務列表 92–93 → 99、作品集 92–94 → 100、畢業照棚拍服務頁維持 98–99（主圖原本就沒包動畫，改的是標題）；電腦版四頁都是 100。
+   - 規則：畫面最上方第一眼看到的標題和主圖不要包 `Reveal`，標題用 `animate-fade-up`，清單的第一排用 `<Reveal eager>`；第一張照片加 `fetchPriority="high"`（Next.js 16 的 `priority` 已淘汰，也不會設定優先順序）。聯絡頁、詢問頁（`/request`）和單一作品集頁的標題還包著 `Reveal`，還沒改。
+   - 首頁的 SEO 分數 92：8 個連結文字都是「Learn more」，要改成看得出服務名稱的文字，還沒改。
+   - 冷啟動：開始測試時首頁第一次回應 2.6 秒，之後約 0.2–0.3 秒；刻意閒置 6.5 分鐘後再測是 0.32 秒，沒有重現。公開頁面目前每次都查資料庫、沒有快取；要不要改成快取，等多量幾次再決定。
 9. 上線後在 Search Console、Bing 提交 sitemap。
 
 ## 4. 第 2 階段：內容（👤 提供資料，🤖 撰寫與排版；效果最大）
@@ -106,11 +113,27 @@ AI 搜尋回答「Tallahassee 推薦的人像攝影師」時，會綜合：搜�
 
 | AI | 主要來源 | 對應要做的事 |
 |---|---|---|
-| ChatGPT | **Yelp**（80% 的在地回答引用它）、商家自己的網站；幾乎不用 Google 商家檔案 | 建立 Yelp 商家頁、讓網站允許 `OAI-SearchBot`（已允許） |
+| ChatGPT | **Yelp**（80% 的在地回答引用它）、商家自己的網站；幾乎不用 Google 商家檔案。2026 年 11 月起有自己的商家檔案 Business Hub（測試版） | 在 [Business Hub](https://chatgpt.com/business-hub) 認領檔案、建立 Yelp 商家頁、讓網站允許 `OAI-SearchBot`（已允許） |
 | Google AI 模式、AI Overviews | **Google 商家檔案** | 建立商家檔案、累積 Google 評論 |
 
 - 所以 Google 商家檔案**不是** ChatGPT 找到我們的必要條件，但對 Google 搜尋、地圖和 Google 的 AI 很重要。
 - 來源：[BrightLocal 研究](https://www.brightlocal.com/resources/ai-directory-sources/)（美、英、澳 1,355 個商家地點，沒有單獨列出攝影業）、[BrightLocal 在地 AI 能見度研究](https://www.brightlocal.com/research/local-ai-visibility-study/)、[OpenAI 說明](https://help.openai.com/en/articles/9237897-chatgpt-search)（允許爬蟲只是有資格出現，不保證）。
+
+**實測基準（2026-12-20，Google AI 模式，各問一次；同一題每次答案會不同）**：
+
+| 問題 | 結果 |
+|---|---|
+| FSU 畢業照攝影師 | **有提到**，列在「其他選擇」。資料來自 Booksy，名字是多一個 s 的「JCPhotovisions」，沒有評分，連到 Booksy 而不是官網 |
+| 家庭照與節慶照攝影師 | 沒有提到。列出的攝影師都有 Google 商家檔案和評論（23 到 275 則） |
+| jcphotovision（一般搜尋的 AI 摘要） | 有完整介紹，但營業時間用 PrenotaPro 的（和官網不同），價格用 Instagram 的（和官網相同） |
+
+- 官網本身沒有問題：用 9 種 AI 和搜尋爬蟲的名稱測試，首頁、畢業照頁、關於頁都回 200 而且讀得到文字。差距在**第三方檔案和評論**。
+- ChatGPT 還沒實測（要登入）。
+- **Business Hub（2026-12-20 建立草稿）**：用工作室的 Google 帳號登入 ChatGPT，擁有者已同意商家條款。
+  - 已完成：類別「攝影工作室」、互動方式勾「實體店面」和「透過服務」、300 字元以內的英文介紹、網站網域驗證（🤖 在 Vercel 加了 `openai-business-profile` TXT 記錄）。地址、電話、Email、營業時間和照片是它從官網讀到的，前四項已核對和官網一致。
+  - 還沒做：👤 電話驗證碼（簡訊、WhatsApp 或語音），之後的步驟還沒看到；可能要 Persona 身分驗證，由擁有者或 Jasmine 自己做。送出後由 OpenAI 審核，用 Email 通知。
+  - 核准後要檢查：照片選得合不合適、自動客服（商家智慧體）有沒有被自動開啟、營業時間改了要同步。見 [OpenAI 說明](https://help.openai.com/en/articles/20001635-setting-up-your-business-on-chatgpt)。
+- 其他已存在的檔案：Booksy（名字要改成 Jcphotovision）、PrenotaPro、Pixieset（jcphotovision.mypixieset.com）、Linktree、Fash（Jcphotography）。都要統一資料並連到官網。
 
 具體做法：
 

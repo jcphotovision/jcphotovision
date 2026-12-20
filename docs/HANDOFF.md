@@ -22,7 +22,7 @@
 | Vercel 專案（新） | `jcphotovision` — <https://vercel.com/jcphotovision/jcphotovision> | ✅ 已建立；本機已 `vercel link`（`.vercel/` 不進 git） |
 | 正式網址 | <https://jcphotovision.com> | ✅ 2026-12-19 起使用。`www.jcphotovision.com` 和舊的 `jcphotovision.vercel.app` 都用 308 轉到這裡 |
 | Vercel 帳號（舊） | 專案 `jcphotovisions`，<https://jcphotovisions.vercel.app> | 已停用：2026-12-13 檢查時回傳 404 |
-| 網域 | `jcphotovision.com` | ✅ 擁有者 2026-12-19 在 Vercel（Team `jcphotovision`）購買，自動續約已開，DNS 由 Vercel 管理。根網域的 `google-site-verification` TXT 記錄是 Google Search Console 的擁有權證明（2026-12-20 加入），**不要刪** |
+| 網域 | `jcphotovision.com` | ✅ 擁有者 2026-12-19 在 Vercel（Team `jcphotovision`）購買，自動續約已開，DNS 由 Vercel 管理。根網域的 `google-site-verification` TXT 記錄是 Google Search Console 的擁有權證明（2026-12-20 加入），**不要刪**。`openai-business-profile` TXT 記錄是 ChatGPT Business Hub 的網域驗證（2026-12-20 加入），檔案核准前不要刪 |
 | Neon（資料庫） | 資源 `jcphotovision-neon`（Vercel Storage → Neon） | ✅ 已連到專案；第一次部署已套用全部 7 個 migration。整合另外帶了 `AWS_*`、`NEON_AUTH_*`、`NEON_DATA_API_URL`、`NEON_AI_GATEWAY_*` 等變數，網站沒用到，留著無妨 |
 | Resend（Email） | 在 <https://resend.com> 用工作室信箱註冊，`RESEND_API_KEY` 已設定 | ✅ 2026-12-19：`jcphotovision.com` 已 *Verified*（us-east-1），`EMAIL_FROM` 是 `Jcphotovision <studio@jcphotovision.com>`（三個環境），已 Redeploy。擁有者已用自己的信箱測試，客戶收得到信 |
 | Vercel Blob（照片） | Store `jcphotovision-photos`（`store_swN5BJGu9fyn0Kw6`），**Public**，iad1 | ✅ 已建立並連到專案（三個環境都有 `BLOB_READ_WRITE_TOKEN`）。只放後台上傳的照片；網站原本的作品照在 `public/photos`（88 張 × 大小兩份，約 23 MB），跟著程式部署 |
