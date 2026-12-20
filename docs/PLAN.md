@@ -220,7 +220,7 @@ npm run dev               # http://localhost:3000
 - 後台：`/admin`（管理員帳號密碼在 `.env` 的 `ADMIN_EMAIL` / `ADMIN_PASSWORD`）
 - 金流：`PAYMENT_PROVIDER=mock` 會走模擬結帳；改成 `stripe` 並填入 `STRIPE_SECRET_KEY`、`STRIPE_WEBHOOK_SECRET`（Stripe 測試金鑰）即可走真實 Stripe Checkout。本機測試 Webhook：`stripe listen --forward-to localhost:3000/api/webhooks/stripe`。
 
-- Email：沒有 `RESEND_API_KEY` 時信件只會存進資料庫，到後台 `/admin/emails` 預覽。要真的寄出：在 Resend 驗證網域（SPF / DKIM），填入 `RESEND_API_KEY` 與 `EMAIL_FROM`（例如 `Jcphotovision <hello@jcphotovision.com>`）。攝影師收到的通知會寄到後台「設定」裡的 Email。
+- Email：沒有 `RESEND_API_KEY` 時信件只會存進資料庫，到後台 `/admin/emails` 預覽。要真的寄出：在 Resend 驗證網域（SPF / DKIM），填入 `RESEND_API_KEY` 與 `EMAIL_FROM`（例如 `Jcphotovision <studio@jcphotovision.com>`）。攝影師收到的通知會寄到後台「設定」裡的 Email。
 
 ### 5.1 已知事項
 - `npm audit` 會回報 Prisma CLI（開發用工具）相依套件 `deepmerge-ts`、`effect` 的弱點；只影響開發工具，不會打包進網站。之後升級到 Prisma 7 穩定版時一併處理。

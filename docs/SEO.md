@@ -1,0 +1,127 @@
+# SEO 與 GEO 計劃
+
+> 目標：有人在 Google、Google 地圖，或問 ChatGPT／Perplexity／Google AI 模式「Tallahassee 人像攝影師」「FSU 畢業照攝影師」「Tallahassee headshot photographer」時，找得到 Jcphotovision，也願意點進來預約。
+>
+> - **SEO**（Search Engine Optimization）：讓網站在 Google、Bing 的搜尋結果和地圖裡排得前面。
+> - **GEO**（Generative Engine Optimization）：讓 AI 搜尋在回答時提到、引用這個網站。AI 搜尋讀的是同一批網頁索引，再加上評論與第三方網站，所以 SEO 做好是 GEO 的前提；GEO 多要求「事實寫清楚、到處一致、別人也在講你」。
+>
+> **進度（2026-12-19）**：網域已買好並設成正式網址；第 3 節的技術項目已完成（第 8 點的速度與第 9 點的提交 sitemap 除外）。下一步是 👤 Google 商家檔案、Search Console，以及第 4 節的內容。
+>
+> 圖示：👤 = 擁有者／攝影師要做或要提供資料；🤖 = agent 改程式。
+
+## 1. 現況（2026-12-13 檢查正式站，之後的進度見上方）
+
+做得好的：
+
+- 頁面是伺服器端產生的，搜尋引擎和 AI 爬蟲直接讀得到文字（不需要執行 JavaScript）。
+- 每頁有自己的標題；服務頁有自己的描述；預約確認、報價、結帳、後台都已設定不被索引。
+- 照片是 WebP、有小尺寸檔、有 alt 文字（只有首頁兩張大圖是空的 alt），`/photos` 有一年快取。
+- 熱的時候回應很快（首頁約 0.2 秒）。
+
+缺少或可以更好的：
+
+| 項目 | 現況 | 影響 |
+|---|---|---|
+| 網域 | `jcphotovision.vercel.app`（共用的 Vercel 子網域） | 累積的排名和連結都掛在暫時網址上，之後要搬 |
+| Google 商家檔案（Google Business Profile） | 不確定是否已建立 | 在地搜尋與 Google 地圖最重要的單一因素 |
+| `robots.txt`、`sitemap.xml` | 都是 404 | 搜尋引擎要自己摸索有哪些頁面；也沒辦法對 AI 爬蟲表態 |
+| 結構化資料（JSON-LD） | 完全沒有 | Google 和 AI 不容易確定「這是 Tallahassee 的攝影工作室、提供哪些服務、價格多少」 |
+| 標準網址（canonical） | 沒有 | 預覽網址、帶參數的網址可能被當成重複頁面 |
+| 分享預覽圖（Open Graph image） | 沒有 | 分享到 iMessage、Facebook、LINE 時沒有圖 |
+| 標題與描述 | 首頁標題沒有地名；作品集、關於、聯絡頁共用同一段描述 | 搜尋結果不夠吸引人，也少了關鍵字 |
+| 首頁 H1 | 「Portraits that feel like you.」 | 好看，但沒有「Tallahassee」「portrait photographer」 |
+| 內容份量 | 服務頁約 210 字、關於頁約 220 字；全站沒提到 FSU、FAMU、TCC | 內容太薄，AI 沒有東西可以引用；錯過畢業照的在地搜尋 |
+| 攝影師本人 | 名字未知，關於頁寫「Behind the lens.」 | Google 和 AI 都重視「誰拍的、有什麼經驗」（E-E-A-T） |
+| 冷啟動 | 閒置後第一次開首頁約 1.5 秒以上（Neon 免費版會休眠） | 影響第一位訪客與爬蟲的速度分數 |
+
+## 2. 第 0 階段：先決定的事（👤）
+
+1. ✅ **買網域再開始做 SEO**：`jcphotovision.com`（2026-12-19 完成，舊網址會轉過來）。
+   - 排名、外部連結、Google 商家檔案、Instagram 簡介上的網址，最好從第一天就是正式網域；之後再搬雖然可以用轉址保留大部分排名，但會多一次波動，而且各平台的網址都要重改一次。
+   - 買了之後：Vercel 設定 `jcphotovision.vercel.app` 轉址到正式網域；Resend 也一起換（見 DEPLOY.md「之後」）。
+   - 程式的標準網址、sitemap 會自動跟著正式網域走（用的是 `VERCEL_PROJECT_PRODUCTION_URL`），重新部署即可。
+2. **建立或認領 Google 商家檔案**（<https://business.google.com>）：
+   - 類別：Photographer／Portrait studio；名稱 **Jcphotovision**（和網站一字不差）。
+   - 有對外開放的工作室就填地址；沒有的話選「服務範圍型商家」，填 Tallahassee 與周邊地區，地址不公開。
+   - 填電話 +1 (850) 559-5972、網站、預約連結、服務與價格、營業時間；上傳 10 張以上作品照。
+3. **Google Search Console** 和 **Bing Webmaster Tools** 驗證網站（Bing 可以直接從 Search Console 匯入）。ChatGPT 的搜尋大量依賴 Bing 的索引，所以 Bing 不能省。
+4. **決定 AI 爬蟲政策**（見第 5 節）：要不要讓 AI 公司拿網站內容和照片「訓練模型」。只允許「搜尋用」的爬蟲也可以。
+5. **提供資料**（內容階段會用到，不能由 agent 編造）：
+   - 攝影師的名字、簡介、經歷、拍攝風格；一張本人照片。
+   - 工作室地址或服務範圍；常拍的地點（例如 FSU 校園哪些地方、Lake Ella、Cascades Park……以實際拍過的為準）。
+   - 真實客戶評論（取得同意，可以只用名字縮寫）。
+   - 交件時間、照片張數、天氣不佳怎麼辦等常見問題的真實答案。
+
+## 3. 第 1 階段：技術 SEO（🤖，1–7 已完成；8、9 待做）
+
+`robots.txt` 目前允許所有爬蟲（和之前沒有 `robots.txt` 時一樣）；要不要擋 AI 訓練用的爬蟲，等擁有者決定（第 5 節）。
+
+1. `robots.txt`（`src/app/robots.ts`）：允許搜尋引擎、指向 sitemap、擋掉 `/admin`、`/book/confirmation`、`/offer`、`/checkout`；照第 0 階段的決定處理 AI 爬蟲。
+2. `sitemap.xml`（`src/app/sitemap.ts`）：首頁、服務列表、8 個服務頁、作品集與 7 個作品集分類、關於、聯絡、預約；從資料庫產生，後台新增服務或作品集時自動更新。
+3. 每頁加標準網址（canonical）；預覽部署本來就不會被索引（Vercel 會加 `noindex`）。
+4. 標題與描述改寫，加入地名和服務：例如首頁「Tallahassee Portrait Photographer — Jcphotovision」，作品集、關於、聯絡各有自己的描述。
+5. 分享預覽圖：全站預設一張（首頁大圖），服務頁和作品集分類用自己的封面；Twitter／X 改成大圖卡片。
+6. 結構化資料（JSON-LD）：
+   - 全站：`ProfessionalService`（名稱、網址、電話、Email、服務範圍 Tallahassee, FL、營業時間（從後台設定讀）、價格區間、Instagram）。
+   - 服務頁：`Service` + 各方案的 `Offer`（價格、美元）；麵包屑 `BreadcrumbList`。
+   - 服務頁的常見問題：`FAQPage`（Google 現在幾乎不顯示 FAQ 的搜尋特效，但 AI 會讀這些問答）。
+   - 照片：作者、版權資訊（Google 圖片搜尋會顯示「授權」資訊）。
+7. 首頁大圖補上描述性的 alt 文字；首頁 H1 帶入「Tallahassee portrait photographer」（設計不變，可以讓上方的小字成為 H1 的一部分）。
+8. 速度：用 PageSpeed Insights 量一次；如果冷啟動拖慢分數，把公開頁面改成快取（後台修改時自動更新），避免每次都查資料庫。
+9. 上線後在 Search Console、Bing 提交 sitemap。
+
+## 4. 第 2 階段：內容（👤 提供資料，🤖 撰寫與排版；效果最大）
+
+> 每一頁要寫什麼、先寫哪個、交稿時間、可以直接交給攝影師回答的英文問題：見 [CONTENT.md](CONTENT.md)。
+
+1. **服務頁擴寫成在地落地頁**，每頁 500–800 字：適合誰、包含什麼、價格與時長、在哪裡拍（Tallahassee 實際地點）、怎麼準備、穿什麼、多久交件、這個服務的常見問題。
+2. **畢業照是最大的在地機會**：Tallahassee 有 FSU、FAMU、TCC，每年春季（4–5 月）和秋季（11–12 月）兩波畢業潮，學生會在 2–3 個月前開始搜尋「FSU graduation photographer」「FAMU grad pictures」。
+   - 春季 2027 畢業季的頁面最好在 **2027 年 2 月前**上線並被索引。
+   - 只寫實際拍過、可以拍的校園地點，不編造。
+3. **關於頁**：攝影師的真名、照片、故事、經歷。這是 Google 判斷可信度、AI 判斷「這個工作室是誰」的核心。
+4. **常見問題（FAQ）**：價格、訂金、交件時間、照片張數、可不可以帶寵物、雨天改期、需要多早預約……用一兩句直接回答。AI 最喜歡引用這種「問題 → 直接答案」的段落。
+5. **作品集分類**：每個分類加一段說明文字；照片的 alt 寫出實際內容與地點（只寫真的）。
+6. **客戶評論**：網站放真實評論（文字 AI 讀得到）；注意 Google 不會為商家自己網站上的評論顯示星等，星等要靠 Google 商家檔案。
+7. （之後）**指南文章**：例如「Tallahassee 畢業照最佳拍攝地點」「大頭照穿搭建議」「生日寫真怎麼準備」。這類文章最常被 AI 引用，也最容易被其他網站連結。
+
+## 5. GEO：讓 AI 搜尋提到我們
+
+AI 搜尋回答「Tallahassee 推薦的人像攝影師」時，會綜合：搜尋索引裡的網頁、Google 商家檔案與評論、Yelp／Reddit／在地推薦文章、社群資料。具體做法：
+
+1. **先被索引**：第 1 階段的 sitemap、Search Console、Bing Webmaster Tools。ChatGPT 搜尋大量用 Bing；Google AI 模式／AI Overviews 用 Google 的索引；Perplexity 有自己的爬蟲。
+2. **AI 爬蟲政策**（`robots.txt`）：
+   - 「搜尋／引用用」的爬蟲（例如 OpenAI 的 `OAI-SearchBot`、`ChatGPT-User`，Perplexity 的 `PerplexityBot`，Anthropic 的 `Claude-SearchBot`、`Claude-User`）建議**允許**，否則 AI 搜尋不會引用網站。
+   - 「訓練模型用」的爬蟲（例如 `GPTBot`、`ClaudeBot`、`Google-Extended`、`CCBot`）可以擋：擋掉不影響 Google 搜尋排名，也能保護攝影師的作品不被拿去訓練。**由擁有者決定。**
+   - 實作時再對照各家最新的爬蟲名稱。
+3. **事實寫成文字，而且到處一致**：名稱（Jcphotovision，沒有 s）、電話、城市、服務、價格，在網站、Google 商家檔案、Instagram、Booksy、Yelp、Facebook、Apple 商家（Apple Business Connect）、Bing Places 都要一模一樣。結構化資料裡用 `sameAs` 把這些帳號連起來。
+4. **可以被引用的內容**：清楚的服務說明、價格、FAQ、在地地點（第 2 階段）。寫在 HTML 文字裡，不要只放在圖片上。
+5. **別人在講你**：評論（Google 商家檔案最重要）、在地合作夥伴（化妝師、場地、花店）互相連結、FSU／FAMU 學生社團、Tallahassee 在地部落格與「best photographers」名單。
+6. `llms.txt`：成本低可以加，但目前主要 AI 搜尋不太依賴它，優先度低。
+
+## 6. 第 3 階段：持續經營（👤 為主）
+
+- **每位客戶交件後請他留 Google 評論**。🤖 可以在交件或完成預約的 Email 加上評論連結。
+- Google 商家檔案每週或每兩週發一則貼文、上傳新作品。
+- Instagram 簡介放網站連結，貼文標記地點（Tallahassee、FSU 等）。
+- 畢業季前一兩個月更新畢業照頁面與作品。
+
+## 7. 怎麼衡量
+
+- **Google Search Console**：哪些搜尋字帶來曝光與點擊（例如含「tallahassee」「photographer」「graduation」的字）。
+- **Google 商家檔案**：來電、路線、網站點擊。
+- **AI 搜尋**：每月用同一組問題問 ChatGPT、Perplexity、Google AI 模式（例如「Tallahassee graduation photographer」「portrait photographer in Tallahassee FL」），記錄有沒有提到 Jcphotovision。
+- **網站流量來源**：可以開 Vercel Web Analytics（Hobby 有免費額度），看 `chatgpt.com`、`perplexity.ai`、Google 帶來的訪客。
+- **預約**：後台看預約數有沒有增加。
+
+一般來說，技術修正幾週內就會被重新抓取；排名與 AI 引用要 3–6 個月才看得出趨勢，在地排名主要取決於 Google 商家檔案和評論。
+
+## 8. 建議順序
+
+| 順序 | 誰 | 內容 |
+|---|---|---|
+| 1 | 👤 | 買網域、建立 Google 商家檔案、決定 AI 爬蟲政策 |
+| 2 | 🤖 | 第 1 階段技術 SEO（可以和 1 同時做） |
+| 3 | 👤 | Search Console、Bing Webmaster Tools 驗證並提交 sitemap |
+| 4 | 👤→🤖 | 提供攝影師資料、地點、評論 → 擴寫關於頁、服務頁、FAQ |
+| 5 | 🤖 | 2027 年 2 月前完成畢業照頁面 |
+| 6 | 👤 | 持續累積評論、經營商家檔案與 Instagram；每月檢查成效 |

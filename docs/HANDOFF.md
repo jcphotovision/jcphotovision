@@ -2,7 +2,7 @@
 
 > 給接手的人或 AI agent：先讀這份，再讀 [DEPLOY.md](DEPLOY.md)（完整部署步驟）。
 > 這個 repo 是 **Public**：這裡只放名稱和連結，**密碼、API Key、Token 一律不要寫進來**（它們只在 Vercel 的 Environment Variables 和本機 `.env`）。
-> 最後更新：2026-12-13
+> 最後更新：2026-12-19
 
 ## 專案是什麼
 
@@ -19,11 +19,11 @@
 | GitHub repo | <https://github.com/jcphotovision/jcphotovision>（組織 `jcphotovision`，分支 `main`） | ✅ 2026-12-13 從 `jimmg35/jasmine` 轉移過來，舊網址會自動轉址。**必須維持 Public**：Hobby 方案不能部署組織裡的 Private repo |
 | Vercel 帳號（新） | 登入名稱 `jcphotovision02-2211`，Team `jcphotovision`（Hobby） | ✅ 使用中 |
 | Vercel 專案（新） | `jcphotovision` — <https://vercel.com/jcphotovision/jcphotovision> | ✅ 已建立；本機已 `vercel link`（`.vercel/` 不進 git） |
-| 新網址 | <https://jcphotovision.vercel.app>（預計） | ⏳ 第一次部署（commit `31021f7`）失敗：缺 `ADMIN_PASSWORD`，見下方清單 |
-| Vercel 帳號（舊） | 專案 `jcphotovisions`，<https://jcphotovisions.vercel.app> | ⚠️ 2026-12-13 檢查時已回傳 **404**（舊專案看來已關閉）→ **正式站目前離線，直到新專案部署完成**。它最後部署的是 commit `d28d5c6`，舊的 Neon 資料庫應該也跟著消失了 |
-| 網域 | `jcphotovision.com`（2026-12-13 查詢：可購買，Vercel $11.90／年） | ⏸️ 擁有者決定**先不買**，網站上線後再買（步驟見 DEPLOY.md「之後」第 1–2 點） |
+| 正式網址 | <https://jcphotovision.com> | ✅ 2026-12-19 起使用。`www.jcphotovision.com` 和舊的 `jcphotovision.vercel.app` 都用 308 轉到這裡 |
+| Vercel 帳號（舊） | 專案 `jcphotovisions`，<https://jcphotovisions.vercel.app> | 已停用：2026-12-13 檢查時回傳 404 |
+| 網域 | `jcphotovision.com` | ✅ 擁有者 2026-12-19 在 Vercel（Team `jcphotovision`）購買，自動續約已開，DNS 由 Vercel 管理 |
 | Neon（資料庫） | 資源 `jcphotovision-neon`（Vercel Storage → Neon） | ✅ 已連到專案；第一次部署已套用全部 7 個 migration。整合另外帶了 `AWS_*`、`NEON_AUTH_*`、`NEON_DATA_API_URL`、`NEON_AI_GATEWAY_*` 等變數，網站沒用到，留著無妨 |
-| Resend（Email） | 先在 <https://resend.com> 用工作室信箱直接註冊（DEPLOY.md 步驟 3 的 B）；Vercel 的 Native 整合要網域，之後再說 | ⏳ 待註冊並加入 `RESEND_API_KEY` |
+| Resend（Email） | 在 <https://resend.com> 用工作室信箱註冊，`RESEND_API_KEY` 已設定 | ✅ 2026-12-19：`jcphotovision.com` 已 *Verified*（us-east-1），`EMAIL_FROM` 是 `Jcphotovision <studio@jcphotovision.com>`（三個環境），已 Redeploy。擁有者已用自己的信箱測試，客戶收得到信 |
 | Vercel Blob（照片） | Store `jcphotovision-photos`（`store_swN5BJGu9fyn0Kw6`），**Public**，iad1 | ✅ 已建立並連到專案（三個環境都有 `BLOB_READ_WRITE_TOKEN`）。只放後台上傳的照片；網站原本的作品照在 `public/photos`（88 張 × 大小兩份，約 23 MB），跟著程式部署 |
 
 ## 搬到新 Vercel 帳號：檢查清單
@@ -35,16 +35,20 @@
 - [x] 環境變數 `PAYMENT_PROVIDER=mock`、`ADMIN_EMAIL=jcphotovision02@gmail.com`（Config，三個環境）
 - [x] GitHub 已連到專案（`vercel git connect` 回報 *already connected*）；推 `main` 會自動部署正式站
 - [x] Neon：`jcphotovision-neon`，`DATABASE_URL`、`DATABASE_URL_UNPOOLED` 已設定
-- [ ] 👤 `ADMIN_PASSWORD`（Sensitive，勾 Production 和 Preview；Development 不需要，本機用 `.env`）——密碼不要出現在對話或檔案裡。**第一次部署就是因為缺這個而失敗**（*Set ADMIN_PASSWORD … before seeding*）
+- [x] 👤 `ADMIN_PASSWORD`（Sensitive，勾 Production 和 Preview；Development 不需要，本機用 `.env`）——密碼不要出現在對話或檔案裡。**第一次部署就是因為缺這個而失敗**（*Set ADMIN_PASSWORD … before seeding*）
 - [x] Blob：`jcphotovision-photos`（Public、iad1），agent 用 `vercel blob create-store … --yes` 建立並連到專案
-- [ ] 👤 Resend（先不用網域）：到 <https://resend.com> 用 jcphotovision02@gmail.com 註冊 → **API Keys** 建一把 → Vercel 新增 `RESEND_API_KEY`（Sensitive，勾 Production 和 Preview；Development 不需要，本機用 `.env`）。`EMAIL_FROM` 先不設（預設從 `onboarding@resend.dev` 寄，只能寄到 Resend 帳號的信箱）
-- [ ] agent：確認 `vercel env ls` 有上面所有變數後 **Redeploy** 最新的正式部署（或推 `main`）
+- [x] 👤 Resend（先不用網域）：到 <https://resend.com> 用 jcphotovision02@gmail.com 註冊 → **API Keys** 建一把 → Vercel 新增 `RESEND_API_KEY`（Sensitive，勾 Production 和 Preview；Development 不需要，本機用 `.env`）。`EMAIL_FROM` 先不設（預設從 `onboarding@resend.dev` 寄，只能寄到 Resend 帳號的信箱）
+- [x] 部署成功：推 `dc0f75d` 自動部署，Build Logs 有 `0 sample bookings`、`Admin login: jcphotovision02@gmail.com`；首頁、/contact、/portfolio、/book、/admin/login 都是 200，`/photos` 有一年快取
   - Build Logs 應出現 `All migrations have been successfully applied.`、`Seeded the studio's starting data.`、`0 sample bookings`（初始資料用新名稱與聯絡方式；**不寫入假客戶、假預約、假詢問**）
   - 檢查首頁、/contact（Email、電話）、/admin/login
 - [ ] 👤 登入後台測試：Settings → Home page photo → **Upload photo**、存檔；前台預約一次（客戶 Email 先用工作室信箱）
 - [ ] 👤 確認舊 Vercel 帳號已完全關閉（舊網址 2026-12-13 已是 404）
 
-**之後（網站上線後）：買網域並讓 Resend 用自己的網域寄信** → 照 [DEPLOY.md「之後：從 Demo 到正式上線」](DEPLOY.md) 第 1–2 點：買 `jcphotovision.com`、在 Resend 加網域、把 Resend 給的 DNS 記錄加到 Vercel（agent 可用 `vercel dns add`）、Verify、設定 `EMAIL_FROM="Jcphotovision <hello@jcphotovision.com>"`、Redeploy。`RESEND_API_KEY` 不用換。
+**客戶信件**：2026-12-19 測試成功（在 <https://jcphotovision.com/contact> 送出詢問，自動回覆有寄到客戶信箱）。之前失敗的信可以在後台 **Emails** 重送。寄件地址 `studio@` 由擁有者決定；它只用來寄信，沒有信箱，客戶按回覆會寄到工作室的 Gmail。
+
+**付款**：目前是模擬的，按一下就會把訂金記成已付、預約記成已確認，但沒有真的收到錢；正式宣傳前一定要處理。擁有者要接 Stripe Checkout 收訂金（有舊的 Stripe 帳號），準備事項見 DEPLOY.md「之後」第 4 點；尾款仍在線下收、在後台記錄。
+
+**SEO 與 GEO**：計劃與進度在 [SEO.md](SEO.md)（技術部分 2026-12-19 完成），內容撰寫路線圖（要寫什麼、交稿時間）在 [CONTENT.md](CONTENT.md)；給攝影師用 AI 作答的每頁提示在 [CONTENT-PROMPTS.md](CONTENT-PROMPTS.md)，網頁版（有複製按鈕，擁有者的 Claude artifact，由擁有者分享）：<https://claude.ai/artifact/5MGzqELYqtbsipAVbDMJLv>。攝影師交回的結果有固定格式（Facts I confirmed／Search listing／Page draft／To confirm），agent 據此做成網頁與結構化資料。
 
 ## Repo 目前狀態
 
@@ -70,4 +74,6 @@
   - PowerShell 5.1 的 `*>` 輸出是 UTF-16；Git Bash 傳 `/photos/...` 這類參數要加 `MSYS_NO_PATHCONV=1`。
 - 照片：`public/photos` 是攝影師本人作品（大圖＋`-sm` 小圖，清單在 `prisma/photos.ts`）；不要用圖庫照片。後台上傳的照片走 `src/lib/uploads.ts`（Blob；本機存 `public/uploads`，不進 git）。
 - ⚠️ `/photos/*` 讓瀏覽器快取一年（`next.config.ts` 的 `headers()`）：要換掉某張作品照時，**用新檔名**（大圖和 `-sm` 都要），不要用同一個檔名覆蓋，否則老訪客會一直看到舊照片。作品照留在 `public`、不搬到 Blob：Hobby 方案 Blob 每月只有 10 GB 流量（超過會停用 30 天），網站靜態檔有 100 GB；速度兩者差不多。
+- SEO 程式：標題與描述寫在各頁的 `metadata`，結構化資料在 `src/lib/seo.ts`，分享預覽圖在各 `opengraph-image.ts`（`src/lib/share-image.ts` 把封面照轉成 1200×630 JPEG）。網址都來自 `siteOrigin()`，不要寫死網域。
+- **客戶評論只能放真的**：首頁的評論區在 `src/app/(site)/page.tsx` 的 `TESTIMONIALS`，是空的時候整區不顯示（2026-12-19 移除了開發時的三則假評論）。
 - 正式站的資料不要直接改；正式資料庫只透過部署時的 migration／upgrade 修改。

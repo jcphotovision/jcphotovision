@@ -45,7 +45,7 @@ Vercel Marketplace 的 **Resend email**（Native integration）一定要填**你
 1. 先買網域：專案 → **Settings → Domains → Add Domain** → 輸入網域 → **Buy**（DNS 會由 Vercel 管理）。同時加上 `www` 並設定轉到主網域。
 2. 專案 → **Integrations**（或 <https://vercel.com/marketplace/resend>）→ 選上方 Native 的 **Resend email** → **Install**：Domain 選你的網域、Region **North Virginia (us-east-1)**、Plan **Free**，連到這個專案、三個環境都勾、Prefix 留空。
 3. 確認 Environment Variables 多了 `RESEND_API_KEY`，並等 Resend 顯示網域驗證通過（如果它列出 SPF／DKIM 的 DNS 記錄沒有自動加上，到 Vercel → Domains → 該網域 → DNS Records 補上）。
-4. 設定 `EMAIL_FROM="Jcphotovision <hello@jcphotovision.com>"`（三個環境），再 Redeploy。這個地址只用來寄信；客戶按回覆會寄到後台設定的工作室 Email。這樣確認信、收據就能寄給任何客戶。
+4. 設定 `EMAIL_FROM="Jcphotovision <studio@jcphotovision.com>"`（三個環境），再 Redeploy。這個地址只用來寄信；客戶按回覆會寄到後台設定的工作室 Email。這樣確認信、收據就能寄給任何客戶。
 
 **B. 沒有網域（只適合 Demo）**
 
@@ -131,15 +131,20 @@ Vercel Marketplace 的 **Resend email**（Native integration）一定要填**你
 
 ## 之後：從 Demo 到正式上線
 
-1. 買網域：專案 → **Settings → Domains → Add Domain** → `jcphotovision.com` → **Buy**（約 $11.90／年，DNS 由 Vercel 管理）。同時加上 `www.jcphotovision.com` 並設定轉到主網域。網域設為正式網域後 **Redeploy**，Email 裡的連結會自動改用新網域（程式讀 Vercel 的 `VERCEL_PROJECT_PRODUCTION_URL`；沒有另外設 `APP_URL` 的話）。
-2. 讓 Resend 用自己的網域寄信（適用步驟 3 選 B、已在 resend.com 有帳號的情況；`RESEND_API_KEY` 不用換）：
+1. ✅ 網域（2026-12-19 完成）：`jcphotovision.com` 是主網域，`www.jcphotovision.com` 和 `jcphotovision.vercel.app` 用 308 轉過去（專案 → **Settings → Domains**）。Vercel 買網域時預設把 `www` 當主網域，已經改過來。換主網域之後要 **Redeploy**，Email 裡的連結、標準網址和 sitemap 才會跟著換（程式讀 Vercel 的 `VERCEL_PROJECT_PRODUCTION_URL`；沒有另外設 `APP_URL` 的話）。
+2. ✅ 讓 Resend 用自己的網域寄信（2026-12-19 完成；適用步驟 3 選 B、已在 resend.com 有帳號的情況；`RESEND_API_KEY` 不用換）：
    1. 登入 <https://resend.com> → **Domains → Add Domain** → 填 `jcphotovision.com`，Region 選 **North Virginia (us-east-1)**。
-   2. Resend 會列出要加的 DNS 記錄（通常是 `send` 子網域的 MX 與 SPF〔TXT〕、`resend._domainkey` 的 DKIM〔TXT〕，另建議加 `_dmarc` 的 DMARC〔TXT〕）。
+   2. Resend 會列出要加的 DNS 記錄：`resend._domainkey`（TXT）、`send` 和 `rsend`（CNAME，指向 `*.forge.rmta.net`，這是 Resend 的寄信主機）。`_dmarc` 的 DMARC（TXT）是建議項目，還沒加。
    3. 到 Vercel → **Domains** → `jcphotovision.com` → **DNS Records** 逐筆新增（名稱、類型、值、MX 的 Priority 照 Resend 顯示的填）；或請 agent 用 `vercel dns add jcphotovision.com <名稱> <類型> <值>` 新增。
    4. 回 Resend 按 **Verify**，等狀態變成 *Verified*（通常幾分鐘，最久可能數小時）。
-   5. Vercel 專案新增 `EMAIL_FROM="Jcphotovision <hello@jcphotovision.com>"`（三個環境）→ **Redeploy**。之後確認信、收據就能寄給任何客戶；客戶按回覆會寄到後台設定的工作室 Email。
+   5. Vercel 專案的 `EMAIL_FROM="Jcphotovision <studio@jcphotovision.com>"`（三個環境）→ 確認 *Verified* 之後才 **Redeploy**。之後確認信、收據就能寄給任何客戶；客戶按回覆會寄到後台設定的工作室 Email。
 3. 升級 Vercel Pro；Neon 視用量升級。
-4. 串 Stripe：設定 `PAYMENT_PROVIDER=stripe`、`STRIPE_SECRET_KEY`、`STRIPE_WEBHOOK_SECRET`，Webhook 指向 `https://<網域>/api/webhooks/stripe`（先用測試金鑰）。
+4. 串 Stripe（只收訂金；尾款線下收、在後台記錄）：
+   1. 👤 準備一個**美國**的 Stripe 帳號，名稱、網站與銀行帳戶都屬於實際收款的人；完成身分驗證，並升級 Vercel Pro（Hobby 不能商用）。
+   2. 先在 Stripe 的測試環境跑：`PAYMENT_PROVIDER=stripe`、`STRIPE_SECRET_KEY`（測試金鑰）、`STRIPE_WEBHOOK_SECRET`。金鑰由擁有者自己貼到 Vercel 的 Environment Variables（Sensitive），不要貼在對話裡。
+   3. Webhook 指向 `https://jcphotovision.com/api/webhooks/stripe`（要用主網域：Stripe 不會跟著轉址走），事件選 `checkout.session.completed`、`checkout.session.async_payment_succeeded`、`checkout.session.async_payment_failed`、`checkout.session.expired`。
+   4. 開通前要先改的程式：結帳期限剛好等於 Stripe 的最短 30 分鐘，要多留一點時間；客戶在保留時間過後才付款時，要先確認時段沒有被別人訂走。
+   5. 測試通過後才換成正式金鑰和正式的 Webhook 密鑰，Redeploy，再用一筆小額真實付款和退款確認。
 5. 在後台確認服務、方案、價格都是真實的（初始資料是預設目錄）。
 
 ## 本機開發（改用 PostgreSQL 之後）
